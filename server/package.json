@@ -1,0 +1,38 @@
+{
+  "name": "awenue-hr-os-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:push": "prisma db push",
+    "db:seed": "node prisma/seed.js",
+    "test:unit": "node --test src/modules/leave/leave.dates.test.mjs src/modules/attendance/attendance.time.test.mjs src/modules/attendance/attendance.logic.test.mjs src/modules/shifts/shift.logic.test.mjs src/modules/onboarding/onboarding.logic.test.mjs src/modules/dashboard/dashboard.logic.test.mjs src/modules/documents/document.logic.test.mjs src/modules/expenses/expense.logic.test.mjs src/modules/recruitment/recruitment.logic.test.mjs src/modules/chat/chat.logic.test.mjs src/middleware/limits.test.mjs",
+    "test:org": "node scripts/smoke-org.mjs",
+    "test:employees": "node scripts/smoke-employees.mjs",
+    "test:access": "node scripts/smoke-access.mjs",
+    "test:leave": "node scripts/smoke-leave.mjs",
+    "test:attendance": "node scripts/smoke-attendance.mjs",
+    "test:shifts-onboarding": "node scripts/smoke-shifts-onboarding.mjs",
+    "test:milestone7": "node scripts/smoke-milestone7.mjs",
+    "test:documents": "node scripts/smoke-documents.mjs",
+    "test:expenses": "node scripts/smoke-expenses.mjs",
+    "test:recruitment-comms": "node scripts/smoke-recruitment-comms.mjs",
+    "test:chat": "node scripts/smoke-chat.mjs"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "express-rate-limit": "^7.4.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "prisma": "^5.22.0"
+  }
+}
