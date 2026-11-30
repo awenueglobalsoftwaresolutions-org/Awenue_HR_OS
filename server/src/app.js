@@ -26,7 +26,20 @@ import chatRoutes from './modules/chat/chat.routes.js';
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet());
-app.use(cors({ origin: env.clientOrigin }));
+const allowedOrigins = env.clientOrigin
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+      callback(null, true);
+      return;
+    }
+    callback(null, false);
+  },
+}));
 app.use(express.json({ limit: '1mb' }));
 app.use('/api', rateLimit({ windowMs: 60 * 1000, limit: 1200, keyGenerator: sessionKey, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please slow down for a moment.' } }));
 
