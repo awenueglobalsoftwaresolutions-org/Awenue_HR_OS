@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search } from 'lucide-react';
+import { CalendarClock, ChevronLeft, ChevronRight, Pencil, Plus, Search } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
@@ -241,11 +242,11 @@ export default function Shifts() {
   const [tab, setTab] = useState(tabs[0]);
   if (!tabs.length) return <p className="text-slate-500">You do not have access to this module.</p>;
   return (
-    <div className="space-y-6">
-      <h1 className="page-title">Shift &amp; Schedule</h1>
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+    <div className="mx-auto max-w-7xl space-y-5 animate-fade-up">
+      <PageHeader icon={CalendarClock} title="Shift & Schedule" subtitle="Shift patterns, team rosters, bulk scheduling, and upcoming shifts." />
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-ink-200">
         {tabs.map((t) => (
-          <button key={t} onClick={() => setTab(t)}
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
             className={`tab ${tab === t ? 'tab-active' : ''}`}>{t}</button>
         ))}
       </div>

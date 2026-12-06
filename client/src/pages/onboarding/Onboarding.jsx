@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Eye, Plus, Search, Trash2, XCircle } from 'lucide-react';
+import { ClipboardCheck, Eye, Plus, Search, Trash2, XCircle } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
@@ -345,11 +346,11 @@ export default function Onboarding() {
   const [tab, setTab] = useState(tabs[0]);
   if (!tabs.length) return <p className="text-slate-500">You do not have access to this module.</p>;
   return (
-    <div className="space-y-6">
-      <h1 className="page-title">Onboarding</h1>
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+    <div className="mx-auto max-w-7xl space-y-5 animate-fade-up">
+      <PageHeader icon={ClipboardCheck} title="Onboarding" subtitle="New-hire checklists, reusable templates, and task progress." />
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-ink-200">
         {tabs.map((t) => (
-          <button key={t} onClick={() => setTab(t)}
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
             className={`tab ${tab === t ? 'tab-active' : ''}`}>{t}</button>
         ))}
       </div>

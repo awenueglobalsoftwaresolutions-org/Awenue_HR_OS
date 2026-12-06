@@ -38,7 +38,7 @@ export default function Communication() {
   if (!chatOn && !annOn) return <p className="text-slate-500">You do not have access to this module.</p>;
 
   return (
-    <div className="card flex h-[calc(100dvh-5.5rem)] overflow-hidden sm:h-[calc(100dvh-6.5rem)]">
+    <div className="card mx-auto flex h-[calc(100dvh-5.5rem)] max-w-[1400px] overflow-hidden animate-fade-up sm:h-[calc(100dvh-6.5rem)]">
       <aside className={`${mobile === 'pane' ? 'hidden md:flex' : 'flex'} w-full shrink-0 flex-col border-r border-slate-200 md:w-80 lg:w-96`}>
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
           <h1 className="text-lg font-semibold">Chats</h1>

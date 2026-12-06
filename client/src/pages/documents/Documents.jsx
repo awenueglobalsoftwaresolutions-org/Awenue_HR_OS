@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, Plus, Search, Trash2 } from 'lucide-react';
+import { Download, FolderOpen, Plus, Search, Trash2 } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader.jsx';
 import { api, tokenStore } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
@@ -154,11 +155,11 @@ export default function Documents() {
   const [tab, setTab] = useState('company');
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
   return (
-    <div className="space-y-6">
-      <h1 className="page-title">Documents</h1>
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+    <div className="mx-auto max-w-7xl space-y-5 animate-fade-up">
+      <PageHeader icon={FolderOpen} title="Documents" subtitle="Company policies, personal employee documents, and expiry tracking." />
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-ink-200">
         {tabs.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)}
+          <button key={t.id} role="tab" aria-selected={current.id === t.id} onClick={() => setTab(t.id)}
             className={`tab ${current.id === t.id ? 'tab-active' : ''}`}>{t.label}</button>
         ))}
       </div>

@@ -17,4 +17,4 @@ Sign in with SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD. See PROJECT_STATUS.md for r
 
 ## Vercel deployment
 
-The root `vercel.json` configures the Vite client and Express API as separate services. The client is served at `/`; requests under `/api/` are routed to the server. Set `DATABASE_URL` and a production `JWT_SECRET` (at least 32 characters) in the Vercel project environment before deploying. `JWT_EXPIRES_IN` is optional.
+The root `vercel.json` configures the Vite client and routes `/api/*` requests to `https://awenue-hr-os.onrender.com`. Deploy the client to Vercel, then set `CLIENT_ORIGIN=https://awenue-hr-os.vercel.app` in the Render backend's environment variables so the API allows the deployed frontend origin. Keep `DATABASE_URL` and a production `JWT_SECRET` (at least 32 characters) configured on Render; `JWT_EXPIRES_IN` is optional.

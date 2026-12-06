@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Clock } from 'lucide-react';
 import { useAuth } from '../../lib/auth.jsx';
+import PageHeader from '../../components/common/PageHeader.jsx';
 import MyAttendance from './MyAttendance.jsx';
 import TeamCorrections from './TeamCorrections.jsx';
 import DailyPanel from './DailyPanel.jsx';
@@ -18,11 +20,11 @@ export default function Attendance() {
   if (!tabs.length) return <p className="text-slate-500">You do not have access to this module.</p>;
 
   return (
-    <div className="space-y-6">
-      <h1 className="page-title">Attendance</h1>
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+    <div className="mx-auto max-w-7xl space-y-5 animate-fade-up">
+      <PageHeader icon={Clock} title="Attendance" subtitle="Check-ins, daily attendance, correction requests, and monthly reports." />
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-ink-200">
         {tabs.map((t) => (
-          <button key={t} onClick={() => setTab(t)}
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
             className={`tab ${tab === t ? 'tab-active' : ''}`}>{t}</button>
         ))}
       </div>

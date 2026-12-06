@@ -44,24 +44,24 @@ export default function GlobalSearch({ onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 p-4 pt-[12vh] animate-fade-in" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label="Search" className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl animate-pop-in">
-        <div className="flex items-center gap-3 border-b border-slate-100 px-4">
-          <Search size={18} className="text-slate-400" />
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink-900/40 p-4 pt-[12vh] backdrop-blur-[1px] animate-fade-in" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-label="Search" className="w-full max-w-xl overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-pop animate-pop-in">
+        <div className="flex items-center gap-3 border-b border-ink-100 px-4">
+          <Search className="h-4 w-4 text-ink-400" />
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} placeholder={can('employees.read') ? 'Search modules or employees…' : 'Search modules…'}
-            className="h-14 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400" aria-label="Search" />
-          <kbd className="hidden rounded border border-slate-200 px-1.5 py-0.5 text-[11px] text-slate-400 sm:block">Esc</kbd>
+            className="h-14 flex-1 bg-transparent text-sm text-ink-900 outline-none placeholder:text-ink-400" aria-label="Search" />
+          <kbd className="hidden rounded-md border border-ink-200 px-1.5 py-0.5 text-[11px] text-ink-400 sm:block">Esc</kbd>
         </div>
         <ul ref={listRef} className="max-h-80 overflow-y-auto p-2" role="listbox">
-          {results.length === 0 && <li className="px-4 py-8 text-center text-sm text-slate-400">Nothing matches “{q}”.</li>}
+          {results.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-400">Nothing matches “{q}”.</li>}
           {results.map((r, i) => (
             <li key={r.id} role="option" aria-selected={i === index} data-active={i === index}>
               <button onClick={() => go(r)} onMouseEnter={() => setIndex(i)}
-                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm ${i === index ? 'bg-brand-50 text-brand-700' : 'text-slate-700'}`}>
-                <r.icon size={18} className="shrink-0" />
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm ${i === index ? 'bg-brand-50 text-brand-800' : 'text-ink-700'}`}>
+                <r.icon className="h-[18px] w-[18px] shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                <span className="shrink-0 text-xs text-slate-400">{r.hint}</span>
-                {i === index && <CornerDownLeft size={14} className="shrink-0" />}
+                <span className="shrink-0 text-xs text-ink-400">{r.hint}</span>
+                {i === index && <CornerDownLeft className="h-3.5 w-3.5 shrink-0" />}
               </button>
             </li>
           ))}
