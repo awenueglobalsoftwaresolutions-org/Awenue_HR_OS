@@ -3,13 +3,16 @@ import { authenticate } from '../../middleware/auth.js';
 import { requirePermission } from '../../middleware/permission.js';
 import { validate } from '../../middleware/validate.js';
 import * as svc from './org.service.js';
-import { departmentSchema, designationSchema, locationSchema, teamSchema, listQuerySchema } from './org.validation.js';
+import { update as updateEmployee } from '../employees/employee.service.js';
+import { departmentSchema, designationSchema, locationSchema, teamSchema, listQuerySchema, moveDepartmentSchema, setManagerSchema } from './org.validation.js';
 
 const router = Router();
 router.use(authenticate);
 
 const read = requirePermission('organization.read');
 const manage = requirePermission('organization.manage');
+// Restructuring the company (moving departments, changing reporting lines) is Super Admin only.
+const restructure = requirePermission('org.restructure');
 const run = (fn) => async (req, res, next) => { try { await fn(req, res); } catch (e) { next(e); } };
 
 function mount(path, crud, schema) {
@@ -25,5 +28,17 @@ mount('/designations', svc.designations, designationSchema);
 mount('/locations', svc.locations, locationSchema);
 mount('/teams', svc.teams, teamSchema);
 router.get('/hierarchy', read, run(async (_req, res) => res.json(await svc.hierarchy())));
+
+// Structure views
+router.get('/tree', read, run(async (_req, res) => res.json(await svc.orgTree())));
+router.get('/reporting-tree', read, run(async (_req, res) => res.json(await svc.reportingTree())));
+
+// Structure edits (Super Admin). Cycle checks and audit logging live in the services being reused.
+router.patch('/tree/departments/:id', restructure, validate(moveDepartmentSchema), run(async (req, res) => {
+  res.json(await svc.departments.update(req.params.id, { parentId: req.body.parentId }, req.user, req.ip));
+}));
+router.patch('/tree/employees/:id/manager', restructure, validate(setManagerSchema), run(async (req, res) => {
+  res.json(await updateEmployee(req.params.id, { managerId: req.body.managerId }, req.user, req.ip));
+}));
 
 export default router;

@@ -89,3 +89,43 @@ export async function hierarchy() {
   }
   return roots;
 }
+
+// Full organisation structure: departments nested under their parents, each with its teams and headcount.
+export async function orgTree() {
+  const [depts, teams, byDept] = await Promise.all([
+    prisma.department.findMany({ where: { deletedAt: null }, orderBy: { name: 'asc' }, select: { id: true, name: true, code: true, parentId: true } }),
+    prisma.team.findMany({
+      where: { deletedAt: null }, orderBy: { name: 'asc' }, select: { id: true, name: true, departmentId: true, _count: { select: { employees: { where: { deletedAt: null, isActive: true } } } } },
+    }),
+    prisma.employee.groupBy({ by: ['departmentId'], where: { deletedAt: null, isActive: true }, _count: { _all: true } }),
+  ]);
+  const people = Object.fromEntries(byDept.filter((c) => c.departmentId).map((c) => [c.departmentId, c._count._all]));
+  const nodes = new Map(depts.map((d) => [d.id, { id: d.id, name: d.name, code: d.code, parentId: d.parentId, people: people[d.id] ?? 0, teams: [], children: [] }]));
+  for (const t of teams) nodes.get(t.departmentId)?.teams.push({ id: t.id, name: t.name, people: t._count.employees });
+  const roots = [];
+  for (const d of depts) {
+    const node = nodes.get(d.id);
+    const parent = d.parentId && nodes.get(d.parentId);
+    (parent ? parent.children : roots).push(node);
+  }
+  const total = (n) => { n.total = n.people + n.children.reduce((s, c) => s + total(c), 0); return n.total; };
+  roots.forEach(total);
+  return { roots, unassigned: people[null] ?? byDept.find((c) => c.departmentId === null)?._count._all ?? 0 };
+}
+
+// Reporting lines: who reports to whom. Everyone is shown under their manager; people without one are roots.
+export async function reportingTree() {
+  const LIMIT = 2000;
+  const emps = await prisma.employee.findMany({
+    where: { deletedAt: null, isActive: true }, orderBy: { employeeCode: 'asc' }, take: LIMIT,
+    select: { id: true, firstName: true, lastName: true, employeeCode: true, managerId: true, designation: { select: { title: true } }, department: { select: { name: true } } },
+  });
+  const byId = new Map(emps.map((e) => [e.id, { id: e.id, name: `${e.firstName} ${e.lastName}`, code: e.employeeCode, title: e.designation?.title ?? null, department: e.department?.name ?? null, children: [] }]));
+  const roots = [];
+  for (const e of emps) {
+    const node = byId.get(e.id);
+    const manager = e.managerId && byId.get(e.managerId);
+    (manager ? manager.children : roots).push(node);
+  }
+  return { roots, total: emps.length, truncated: emps.length >= LIMIT };
+}

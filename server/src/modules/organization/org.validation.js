@@ -33,3 +33,7 @@ export const listQuerySchema = z.object({
   departmentId: z.string().optional(),
   parentId: z.string().optional(),
 });
+
+// Structure edits: null means "top level" (no parent) or "no manager".
+export const moveDepartmentSchema = z.object({ parentId: z.string().min(1).nullable() });
+export const setManagerSchema = z.object({ managerId: z.string().min(1).nullable() });

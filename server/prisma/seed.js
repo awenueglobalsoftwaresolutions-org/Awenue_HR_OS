@@ -7,7 +7,7 @@ const prisma = new PrismaClient();
 const PERMISSIONS = [
   'users.read', 'users.manage',
   'employees.read', 'employees.create', 'employees.update', 'employees.deactivate',
-  'organization.read', 'organization.manage',
+  'organization.read', 'organization.manage', 'org.restructure',
   'leave.read', 'leave.approve', 'leave.manage', 'leave.self',
   'attendance.self', 'attendance.read', 'attendance.approve', 'attendance.manage',
   'shifts.read', 'shifts.manage', 'shifts.self',
@@ -22,7 +22,7 @@ const PERMISSIONS = [
 const SELF = ['attendance.self', 'leave.self', 'shifts.self', 'onboarding.self', 'profile.self', 'documents.read', 'expenses.self', 'chat.use', 'announcements.read'];
 const ROLES = {
   'Super Admin': PERMISSIONS,
-  'HR Admin': PERMISSIONS.filter((p) => !['roles.manage', 'users.manage'].includes(p)),
+  'HR Admin': PERMISSIONS.filter((p) => !['roles.manage', 'users.manage', 'org.restructure'].includes(p)),
   Manager: ['employees.read', 'organization.read', 'attendance.read', 'attendance.approve', 'shifts.read', 'leave.read', 'leave.approve', 'expenses.approve', 'recruitment.read', 'reports.read', ...SELF],
   Employee: SELF,
 };

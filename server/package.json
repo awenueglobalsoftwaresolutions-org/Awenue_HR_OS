@@ -6,10 +6,9 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.js",
-    "test:unit": "node --test src/modules/leave/leave.dates.test.mjs src/modules/attendance/attendance.time.test.mjs src/modules/attendance/attendance.logic.test.mjs src/modules/shifts/shift.logic.test.mjs src/modules/onboarding/onboarding.logic.test.mjs src/modules/dashboard/dashboard.logic.test.mjs src/modules/documents/document.logic.test.mjs src/modules/expenses/expense.logic.test.mjs src/modules/recruitment/recruitment.logic.test.mjs src/modules/chat/chat.logic.test.mjs src/middleware/limits.test.mjs",
+    "test:unit": "node --test src/modules/leave/leave.dates.test.mjs src/modules/attendance/attendance.time.test.mjs src/modules/attendance/attendance.logic.test.mjs src/modules/shifts/shift.logic.test.mjs src/modules/onboarding/onboarding.logic.test.mjs src/modules/dashboard/dashboard.logic.test.mjs src/modules/documents/document.logic.test.mjs src/modules/expenses/expense.logic.test.mjs src/modules/recruitment/recruitment.logic.test.mjs src/modules/chat/chat.logic.test.mjs src/middleware/limits.test.mjs src/modules/employees/employee.logic.test.mjs",
     "test:org": "node scripts/smoke-org.mjs",
     "test:employees": "node scripts/smoke-employees.mjs",
     "test:access": "node scripts/smoke-access.mjs",

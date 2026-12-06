@@ -3,6 +3,8 @@ import { prisma } from '../../config/db.js';
 import { HttpError } from '../../middleware/error.js';
 import { audit } from '../../shared/audit/audit.service.js';
 import { getEmployeeIdPrefix } from '../../shared/settings/settings.service.js';
+import { onLeaveTodayIds } from './employee.export.js';
+import { completeness } from './employee.logic.js';
 
 const SENSITIVE = ['dateOfBirth', 'gender', 'address'];
 const person = { id: true, employeeCode: true, firstName: true, lastName: true };
@@ -91,14 +93,17 @@ export async function list(query, user) {
     prisma.employee.findMany({ where, include, orderBy: { employeeCode: 'asc' }, skip: (query.page - 1) * query.limit, take: query.limit }),
     prisma.employee.count({ where }),
   ]);
-  return { items: items.map((e) => present(e, user)), total, page: query.page, limit: query.limit };
+  const off = await onLeaveTodayIds(items.map((e) => e.id));
+  return { items: items.map((e) => ({ ...present(e, user), onLeaveToday: off.has(e.id) })), total, page: query.page, limit: query.limit };
 }
 
 export async function get(id, user) {
   const emp = await mustFind(id, {
     reports: { where: { deletedAt: null }, select: { ...person, isActive: true }, orderBy: { employeeCode: 'asc' } },
   });
-  return present(emp, user);
+  // Completeness is only shown to people who can edit this profile (or to the employee), so it cannot leak hidden fields.
+  const canSee = user.permissions.includes('employees.update') || emp.userId === user.id;
+  return { ...present(emp, user), ...(canSee && { completeness: completeness(emp) }) };
 }
 
 export async function create(data, user, ip) {

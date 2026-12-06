@@ -1,128 +1,162 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, Users } from 'lucide-react';
-import { api } from '../../lib/api.js';
+import { Download, LayoutGrid, List, Plus, Search, Sun } from 'lucide-react';
+import { api, tokenStore } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
-import { StatusBadge } from '../../components/ui/Badge.jsx';
-import { CATEGORIES, categoryLabel, fullName, inputCls } from '../../lib/constants.js';
+import Avatar from '../../components/ui/Avatar.jsx';
 import Pager from '../../components/ui/Pager.jsx';
-import PageHeader from '../../components/common/PageHeader.jsx';
-import EmptyState from '../../components/common/EmptyState.jsx';
+import { StatusBadge } from '../../components/ui/Badge.jsx';
+import { CATEGORIES, categoryLabel, fmtDate, fullName, inputCls } from '../../lib/constants.js';
 
-const LIMIT = 15;
+const LIMIT = 24;
+const STATUS_TABS = [['', 'Everyone'], ['active', 'Active'], ['inactive', 'Inactive']];
+
+async function downloadCsv(params, toast) {
+  try {
+    const res = await fetch(`/api/employees/export.csv?${params}`, { headers: { Authorization: `Bearer ${tokenStore.get()}` } });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Export failed');
+    const url = URL.createObjectURL(await res.blob());
+    Object.assign(document.createElement('a'), { href: url, download: `employees-${new Date().toISOString().slice(0, 10)}.csv` }).click();
+    URL.revokeObjectURL(url);
+    toast.success('Directory exported');
+  } catch (e) { toast.error(e.message); }
+}
+
+function Person({ e, grid }) {
+  const off = e.onLeaveToday;
+  const title = e.designation?.title ?? 'No job title';
+  return (
+    <Link to={`/employees/${e.id}`} className={`group block rounded-xl border bg-white transition-all hover:-translate-y-0.5 hover:shadow-md ${off ? 'border-slate-200 opacity-60' : 'border-slate-200 hover:border-brand-200'} ${grid ? 'p-5' : ''}`}>
+      {grid ? (
+        <div className="flex flex-col items-center text-center">
+          <Avatar name={fullName(e)} seed={e.id} size="lg" />
+          <p className="mt-3 w-full truncate font-semibold text-slate-900 group-hover:text-brand-700">{fullName(e)}</p>
+          <p className="w-full truncate text-xs text-slate-500">{title}</p>
+          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+            {e.department && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{e.department.name}</span>}
+            {!e.isActive && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] text-slate-600">Inactive</span>}
+            {off && <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700"><Sun size={10} /> On leave</span>}
+          </div>
+          <p className="mt-3 text-[11px] text-slate-400">{e.employeeCode}</p>
+        </div>
+      ) : null}
+    </Link>
+  );
+}
 
 export default function EmployeeList() {
   const { can } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const [data, setData] = useState({ items: [], total: 0 });
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState({ q: '', departmentId: '', category: '', status: '' });
+  const [view, setView] = useState(() => (typeof localStorage !== 'undefined' && localStorage.getItem('awenue_emp_view')) || 'table');
+  const [f, setF] = useState({ q: '', departmentId: '', category: '', status: '' });
   const [departments, setDepartments] = useState([]);
 
   useEffect(() => { api('/org/departments?limit=200').then((d) => setDepartments(d.items)).catch(() => {}); }, []);
-  useEffect(() => { setPage(1); }, [filters]);
-  useEffect(() => {
-    const t = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams({ page, limit: LIMIT });
-        Object.entries(filters).forEach(([k, v]) => v && params.set(k, v));
-        setData(await api(`/employees?${params}`));
-      } catch (e) { toast.error(e.message); } finally { setLoading(false); }
-    }, 250);
-    return () => clearTimeout(t);
-  }, [page, filters]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPage(1); }, [f]);
+  useEffect(() => { try { localStorage.setItem('awenue_emp_view', view); } catch { /* storage may be blocked */ } }, [view]);
 
-  const set = (k) => (e) => setFilters((f) => ({ ...f, [k]: e.target.value }));
-  const pages = Math.max(1, Math.ceil(data.total / LIMIT));
-  const hasFilters = Object.values(filters).some(Boolean);
+  const load = useCallback(() => {
+    const p = new URLSearchParams({ page, limit: LIMIT });
+    Object.entries(f).forEach(([k, v]) => v && p.set(k, v));
+    api(`/employees?${p}`).then(setData).catch((e) => toast.error(e.message));
+  }, [page, f]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setData(null); const t = setTimeout(load, 220); return () => clearTimeout(t); }, [load]);
+
+  const set = (k) => (ev) => setF((x) => ({ ...x, [k]: ev.target.value }));
+  const hasFilters = Object.values(f).some(Boolean);
+  const exportParams = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 animate-fade-up">
-      <PageHeader
-        icon={Users}
-        title="Employees"
-        subtitle="Manage people records, departments, reporting lines, and active status."
-        actions={
-          can('employees.create') && (
-            <Link to="/employees/new" className="btn btn-primary">
-              <Plus className="h-4 w-4" /> Add employee
-            </Link>
-          )
-        }
-      />
-
-      <div className="card flex flex-wrap items-center gap-3 p-4">
-        <div className="relative">
-          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-ink-400" />
-          <input value={filters.q} onChange={set('q')} placeholder="Search name, ID or email…" className={`${inputCls} w-72 !rounded-full !bg-ink-50 !py-1.5 !pl-10`} />
+    <div className="mx-auto max-w-7xl space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">People</h1>
+          <p className="page-subtitle">{data ? `${data.total} ${data.total === 1 ? 'person' : 'people'}${hasFilters ? ' match your filters' : ' in the directory'}` : 'Loading directory…'}</p>
         </div>
-        <select value={filters.departmentId} onChange={set('departmentId')} className={`${inputCls} w-48 !py-1.5`}>
-          <option value="">All departments</option>
-          {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        <div className="flex flex-wrap gap-2">
+          {can('employees.read') && <button onClick={() => downloadCsv(exportParams, toast)} className="btn btn-secondary"><Download size={16} /> Export CSV</button>}
+          {can('employees.create') && <Link to="/employees/new" className="btn btn-primary"><Plus size={16} /> Add employee</Link>}
+        </div>
+      </header>
+
+      <div className="card flex flex-wrap items-center gap-3 p-3">
+        <div className="relative min-w-[14rem] flex-1">
+          <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
+          <input value={f.q} onChange={set('q')} placeholder="Search by name, ID or email" className={`${inputCls} pl-9`} aria-label="Search people" />
+        </div>
+        <select value={f.departmentId} onChange={set('departmentId')} className={`${inputCls} w-auto min-w-[10rem]`} aria-label="Department">
+          <option value="">All departments</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
-        <select value={filters.category} onChange={set('category')} className={`${inputCls} w-40 !py-1.5`}>
-          <option value="">All categories</option>
-          {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+        <select value={f.category} onChange={set('category')} className={`${inputCls} w-auto min-w-[9rem]`} aria-label="Employment type">
+          <option value="">All types</option>{CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
-        <select value={filters.status} onChange={set('status')} className={`${inputCls} w-36 !py-1.5`}>
-          <option value="">Any status</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-        </select>
-        {hasFilters && (
-          <button type="button" onClick={() => setFilters({ q: '', departmentId: '', category: '', status: '' })} className="text-xs font-medium text-brand-600 hover:text-brand-800">
-            Clear filters
-          </button>
-        )}
+        <div className="flex rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Status">
+          {STATUS_TABS.map(([v, label]) => (
+            <button key={v} role="tab" aria-selected={f.status === v} onClick={() => setF((x) => ({ ...x, status: v }))}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${f.status === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>{label}</button>
+          ))}
+        </div>
+        <div className="flex rounded-lg border border-slate-200 p-0.5" role="group" aria-label="View">
+          <button onClick={() => setView('table')} aria-pressed={view === 'table'} className={`rounded-md p-1.5 ${view === 'table' ? 'bg-slate-100 text-slate-900' : 'text-slate-400'}`} aria-label="Table view"><List size={16} /></button>
+          <button onClick={() => setView('cards')} aria-pressed={view === 'cards'} className={`rounded-md p-1.5 ${view === 'cards' ? 'bg-slate-100 text-slate-900' : 'text-slate-400'}`} aria-label="Card view"><LayoutGrid size={16} /></button>
+        </div>
       </div>
 
-      <div className="table-card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13px]">
-            <thead>
-              <tr>{['ID', 'Name', 'Department', 'Designation', 'Manager', 'Category', 'Status'].map((h) => <th key={h} className="px-3 py-2.5 font-semibold">{h}</th>)}</tr>
+      {!data && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-28 animate-pulse rounded-xl bg-slate-200/60" />)}</div>}
+
+      {data && data.items.length === 0 && (
+        <div className="card flex flex-col items-center px-6 py-14 text-center">
+          <p className="font-medium text-slate-700">No one matches these filters</p>
+          <p className="mt-1 text-sm text-slate-500">Try a different search, or clear the filters.</p>
+          {hasFilters && <button onClick={() => setF({ q: '', departmentId: '', category: '', status: '' })} className="btn btn-secondary mt-5">Clear filters</button>}
+        </div>
+      )}
+
+      {data && data.items.length > 0 && view === 'cards' && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {data.items.map((e) => <Person key={e.id} e={e} grid />)}
+        </div>
+      )}
+
+      {data && data.items.length > 0 && view === 'table' && (
+        <div className="table-card">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500">
+              <tr>{['Person', 'Job title', 'Department', 'Reports to', 'Type', 'Joined', 'Status'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr>
             </thead>
-            <tbody className={loading && data.items.length ? 'opacity-60' : ''}>
-              {loading && !data.items.length && <tr><td colSpan={7} className="px-4 py-8 text-center text-ink-400 loading-cell">Loading…</td></tr>}
-              {!loading && data.items.length === 0 && (
-                <tr>
-                  <td colSpan={7}>
-                    <EmptyState
-                      icon={Users}
-                      title="No employees found"
-                      description={hasFilters ? 'Try clearing or adjusting your active filters.' : 'Add your first employee record to start building your directory.'}
-                      action={can('employees.create') && !hasFilters ? <Link to="/employees/new" className="btn btn-primary btn-sm"><Plus className="h-4 w-4" /> Add employee</Link> : null}
-                    />
-                  </td>
-                </tr>
-              )}
+            <tbody>
               {data.items.map((e) => (
-                <tr key={e.id} onClick={() => navigate(`/employees/${e.id}`)} className="cursor-pointer">
-                  <td className="px-3 py-2.5 font-medium tabular-nums text-ink-500">{e.employeeCode}</td>
-                  <td className="px-3 py-2.5">
-                    <p className="font-semibold text-ink-900">{fullName(e)}</p>
-                    <p className="text-xs text-ink-500">{e.workEmail}</p>
+                <tr key={e.id} onClick={() => navigate(`/employees/${e.id}`)} className={`cursor-pointer border-b border-slate-100 last:border-0 ${e.onLeaveToday ? 'text-slate-400' : ''}`}>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <Avatar name={fullName(e)} seed={e.id} size="sm" className={e.onLeaveToday ? 'opacity-60' : ''} />
+                      <div className="min-w-0">
+                        <p className={`truncate font-medium ${e.onLeaveToday ? 'text-slate-500' : 'text-slate-900'}`}>{fullName(e)}</p>
+                        <p className="truncate text-xs text-slate-400">{e.employeeCode} · {e.workEmail}</p>
+                      </div>
+                      {e.onLeaveToday && <span className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700"><Sun size={10} /> On leave</span>}
+                    </div>
                   </td>
-                  <td className="px-3 py-2.5 text-ink-700">{e.department?.name ?? '—'}</td>
-                  <td className="px-3 py-2.5 text-ink-700">{e.designation?.title ?? '—'}</td>
-                  <td className="px-3 py-2.5 text-ink-700">{e.manager ? fullName(e.manager) : '—'}</td>
-                  <td className="px-3 py-2.5 text-ink-700">{categoryLabel(e.category)}</td>
-                  <td className="px-3 py-2.5"><StatusBadge active={e.isActive} /></td>
+                  <td className="px-4 py-3">{e.designation?.title ?? <span className="text-slate-300">—</span>}</td>
+                  <td className="px-4 py-3">{e.department?.name ?? <span className="text-slate-300">—</span>}</td>
+                  <td className="px-4 py-3">{e.manager ? fullName(e.manager) : <span className="text-slate-300">—</span>}</td>
+                  <td className="px-4 py-3 text-slate-600">{categoryLabel(e.category)}</td>
+                  <td className="px-4 py-3 tabular-nums text-slate-500">{fmtDate(e.joiningDate)}</td>
+                  <td className="px-4 py-3"><StatusBadge active={e.isActive} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </div>
+      )}
 
-      <div className="flex items-center justify-between text-xs text-ink-500">
-        <span className="tabular-nums">{data.total} total</span>
-        <Pager page={page} pages={pages} onChange={setPage} />
-      </div>
+      {data && data.total > LIMIT && (
+        <div className="flex justify-end"><Pager page={page} pages={Math.max(1, Math.ceil(data.total / LIMIT))} onChange={setPage} /></div>
+      )}
     </div>
   );
 }

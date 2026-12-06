@@ -9,8 +9,7 @@ import EmployeeForm from '../pages/employees/EmployeeForm.jsx';
 import EmployeeProfile from '../pages/employees/EmployeeProfile.jsx';
 import AccessControl from '../pages/access/AccessControl.jsx';
 import Settings from '../pages/settings/Settings.jsx';
-import Leave from '../pages/leave/Leave.jsx';
-import Attendance from '../pages/attendance/Attendance.jsx';
+import TimeLeave from '../pages/time/TimeLeave.jsx';
 import Shifts from '../pages/shifts/Shifts.jsx';
 import Onboarding from '../pages/onboarding/Onboarding.jsx';
 import Dashboard from '../pages/dashboard/Dashboard.jsx';
@@ -40,8 +39,9 @@ export default function App() {
         <Route path="employees/:id/edit" element={<EmployeeForm />} />
         <Route path="access" element={<AccessControl />} />
         <Route path="settings" element={<Settings />} />
-        <Route path="leave" element={<Leave />} />
-        <Route path="attendance" element={<Attendance />} />
+        <Route path="time" element={<TimeLeave />} />
+        <Route path="leave" element={<Navigate to="/time?tab=leave" replace />} />
+        <Route path="attendance" element={<Navigate to="/time" replace />} />
         <Route path="shifts" element={<Shifts />} />
         <Route path="onboarding" element={<Onboarding />} />
         <Route path="announcements" element={<Communication />} />

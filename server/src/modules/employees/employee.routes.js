@@ -3,6 +3,7 @@ import { authenticate } from '../../middleware/auth.js';
 import { requirePermission } from '../../middleware/permission.js';
 import { validate } from '../../middleware/validate.js';
 import * as svc from './employee.service.js';
+import { directoryCsv } from './employee.export.js';
 import { accountSchema, createEmployeeSchema, listQuerySchema, updateEmployeeSchema } from './employee.validation.js';
 
 const router = Router();
@@ -10,6 +11,13 @@ router.use(authenticate);
 const run = (fn) => async (req, res, next) => { try { await fn(req, res); } catch (e) { next(e); } };
 
 router.get('/lookup/roles', requirePermission('users.manage'), run(async (_req, res) => res.json(await svc.listRoles())));
+// Declared before '/:id' so "export.csv" is not read as an employee id.
+router.get('/export.csv', requirePermission('employees.read'), validate(listQuerySchema, 'query'), run(async (req, res) => {
+  const csv = await directoryCsv(req.query);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="employees-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.send('\uFEFF' + csv); // byte-order mark so Excel reads accents and symbols correctly
+}));
 router.get('/', requirePermission('employees.read'), validate(listQuerySchema, 'query'), run(async (req, res) => res.json(await svc.list(req.query, req.user))));
 router.get('/:id', requirePermission('employees.read'), run(async (req, res) => res.json(await svc.get(req.params.id, req.user))));
 router.post('/', requirePermission('employees.create'), validate(createEmployeeSchema), run(async (req, res) => res.status(201).json(await svc.create(req.body, req.user, req.ip))));
