@@ -17,4 +17,4 @@ Sign in with SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD. See PROJECT_STATUS.md for r
 
 ## Vercel deployment
 
-The root `vercel.json` configures the Vite client and routes `/api/*` requests to `https://awenue-hr-os.onrender.com`. Deploy the client to Vercel, then set `CLIENT_ORIGIN=https://awenue-hr-os.vercel.app` in the Render backend's environment variables so the API allows the deployed frontend origin. Keep `DATABASE_URL` and a production `JWT_SECRET` (at least 32 characters) configured on Render; `JWT_EXPIRES_IN` is optional.
+The root `vercel.json` configures the Vite client and routes `/api/*` requests to `https://awenue-hr-os.onrender.com`. If the Vercel project Root Directory is set to `client`, `client/vercel.json` provides that API rewrite within the project root. Deploy the client to Vercel, then set `CLIENT_ORIGIN=https://awenue-hr-os.vercel.app` in the Render backend's environment variables so the API allows the deployed frontend origin. Keep `DATABASE_URL` and a production `JWT_SECRET` (at least 32 characters) configured on Render; `JWT_EXPIRES_IN` is optional.
