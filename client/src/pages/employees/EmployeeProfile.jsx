@@ -99,7 +99,7 @@ export default function EmployeeProfile() {
       <Link to="/employees" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft size={15} /> People</Link>
 
       <section className="card overflow-hidden">
-        <div className="h-20 bg-gradient-to-r from-brand-600 via-brand-500 to-violet-500" />
+        <div className="h-20 bg-brand-gradient" />
         <div className="flex flex-wrap items-end gap-5 px-6 pb-6">
           <div className="-mt-10 rounded-full bg-white p-1 shadow-sm"><Avatar name={fullName(emp)} seed={emp.id} size="xl" /></div>
           <div className="min-w-0 flex-1 pt-2">

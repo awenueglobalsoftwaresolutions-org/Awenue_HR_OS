@@ -9,7 +9,7 @@ import Avatar from '../../components/ui/Avatar.jsx';
 import { CATEGORIES, categoryLabel, fmtDate, fullName, inputCls } from '../../lib/constants.js';
 
 export const STAGE = { APPLIED: 'Applied', SCREENING: 'Screening', INTERVIEW: 'Interview', OFFER: 'Offer', HIRED: 'Hired', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn' };
-export const STAGE_STYLE = { APPLIED: 'bg-slate-100 text-slate-700', SCREENING: 'bg-sky-50 text-sky-700', INTERVIEW: 'bg-violet-50 text-violet-700', OFFER: 'bg-amber-50 text-amber-800', HIRED: 'bg-emerald-50 text-emerald-700', REJECTED: 'bg-rose-50 text-rose-700', WITHDRAWN: 'bg-slate-100 text-slate-500' };
+export const STAGE_STYLE = { APPLIED: 'bg-slate-100 text-slate-700', SCREENING: 'bg-sky-50 text-sky-700', INTERVIEW: 'bg-brand-50 text-brand-700', OFFER: 'bg-amber-50 text-amber-800', HIRED: 'bg-emerald-50 text-emerald-700', REJECTED: 'bg-rose-50 text-rose-700', WITHDRAWN: 'bg-slate-100 text-slate-500' };
 export const NEXT = { APPLIED: ['SCREENING', 'REJECTED', 'WITHDRAWN'], SCREENING: ['INTERVIEW', 'REJECTED', 'WITHDRAWN'], INTERVIEW: ['OFFER', 'REJECTED', 'WITHDRAWN'], OFFER: ['HIRED', 'REJECTED'], HIRED: [], REJECTED: [], WITHDRAWN: [] };
 export const CRITERIA = [['technical', 'Technical depth'], ['communication', 'Communication'], ['problem', 'Problem solving'], ['ownership', 'Ownership & culture']];
 export const OFFER_STYLE = { DRAFT: 'bg-slate-100 text-slate-600', SENT: 'bg-sky-50 text-sky-700', ACCEPTED: 'bg-emerald-50 text-emerald-700', DECLINED: 'bg-rose-50 text-rose-700', WITHDRAWN: 'bg-slate-100 text-slate-500' };

@@ -6,7 +6,7 @@ import { useToast } from '../../components/ui/Toast.jsx';
 import { AnnouncementForm, Manage } from '../announcements/Announcements.jsx';
 import { Avatar, clock, dayLabel, sameDay } from './chat-ui.jsx';
 
-const BG = { backgroundColor: '#efeae2', backgroundImage: 'radial-gradient(#dcd5c8 1px, transparent 1px)', backgroundSize: '18px 18px' };
+const BG = { backgroundColor: '#EAF4EA', backgroundImage: 'radial-gradient(#C2EDC0 1px, transparent 1px)', backgroundSize: '18px 18px' };
 const AUDIENCE = { ALL: 'Everyone', DEPARTMENT: 'Department', LOCATION: 'Location', TEAM: 'Team' };
 
 // The company announcements channel: official posts shown as chat bubbles. Only HR can post.

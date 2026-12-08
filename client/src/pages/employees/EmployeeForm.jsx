@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, UserPlus } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import ManagerPicker from '../../components/ManagerPicker.jsx';
-import PageHeader from '../../components/common/PageHeader.jsx';
 import { CATEGORIES, GENDERS, inputCls } from '../../lib/constants.js';
 
 const EMPTY = {
@@ -15,8 +13,8 @@ const EMPTY = {
 
 function Field({ label, required, children }) {
   return (
-    <label className="block">
-      <span className="label">{label}{required && ' *'}</span>
+    <label className="block text-sm">
+      <span className="mb-1 block text-slate-600">{label}{required && ' *'}</span>
       {children}
     </label>
   );
@@ -86,17 +84,14 @@ export default function EmployeeForm() {
 
   if (loading) return <p className="loading">Loading…</p>;
 
-  const section = 'card space-y-4 p-5';
+  const section = 'space-y-4 rounded-xl border border-slate-200 bg-white p-6';
   return (
-    <form onSubmit={submit} className="mx-auto max-w-3xl space-y-5 animate-fade-up">
-      <Link to={editing ? `/employees/${id}` : '/employees'} className="inline-flex items-center gap-1 text-sm text-ink-500 hover:text-ink-900">
-        <ChevronLeft className="h-4 w-4" /> {editing ? 'Back to profile' : 'Employees'}
-      </Link>
-      <PageHeader icon={UserPlus} title={editing ? 'Edit employee' : 'Add employee'} subtitle="Personal details, organization placement, and system access." />
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+    <form onSubmit={submit} className="max-w-3xl space-y-6">
+      <h1 className="page-title">{editing ? 'Edit employee' : 'Add employee'}</h1>
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       <section className={section}>
-        <h2 className="text-[15px] font-semibold text-ink-900">Personal information</h2>
+        <h2 className="font-medium">Personal information</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="First name" required><input required value={v.firstName} onChange={set('firstName')} className={inputCls} /></Field>
           <Field label="Last name" required><input required value={v.lastName} onChange={set('lastName')} className={inputCls} /></Field>
@@ -109,14 +104,12 @@ export default function EmployeeForm() {
               {GENDERS.map((g) => <option key={g}>{g}</option>)}
             </select>
           </Field>
-          <div className="sm:col-span-2">
-            <Field label="Address"><input value={v.address} onChange={set('address')} className={inputCls} /></Field>
-          </div>
         </div>
+        <Field label="Address"><input value={v.address} onChange={set('address')} className={inputCls} /></Field>
       </section>
 
       <section className={section}>
-        <h2 className="text-[15px] font-semibold text-ink-900">Employment</h2>
+        <h2 className="font-medium">Employment</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Category" required>
             <select required value={v.category} onChange={set('category')} className={inputCls}>
@@ -131,7 +124,7 @@ export default function EmployeeForm() {
             </select>
           </Field>
           <Field label="Team">
-            <select value={v.teamId} onChange={set('teamId')} disabled={!v.departmentId} className={inputCls}>
+            <select value={v.teamId} onChange={set('teamId')} disabled={!v.departmentId} className={`${inputCls} disabled:bg-slate-50`}>
               <option value="">{v.departmentId ? 'None' : 'Select a department first'}</option>
               {opts.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
@@ -148,20 +141,18 @@ export default function EmployeeForm() {
               {opts.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
           </Field>
-          <div className="sm:col-span-2">
-            <Field label="Reporting manager"><ManagerPicker value={manager} onChange={setManager} excludeId={id} /></Field>
-          </div>
         </div>
+        <Field label="Reporting manager"><ManagerPicker value={manager} onChange={setManager} excludeId={id} /></Field>
       </section>
 
       {!editing && can('users.manage') && (
         <section className={section}>
-          <label className="flex items-center gap-2 text-sm font-medium text-ink-900">
+          <label className="flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={account.enabled} onChange={(e) => setAccount({ ...account, enabled: e.target.checked })} />
             Create a login for this employee
           </label>
           {account.enabled && (
-            <div className="grid gap-4 border-t border-ink-100 pt-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Role" required>
                 <select required value={account.roleId} onChange={(e) => setAccount({ ...account, roleId: e.target.value })} className={inputCls}>
                   <option value="">Select…</option>
@@ -172,17 +163,17 @@ export default function EmployeeForm() {
                 <input required minLength={10} type="password" autoComplete="new-password" value={account.password}
                   onChange={(e) => setAccount({ ...account, password: e.target.value })} className={inputCls} />
               </Field>
-              <p className="text-xs text-ink-500 sm:col-span-2">The login email is the work email above.</p>
+              <p className="text-xs text-slate-500 sm:col-span-2">The login email is the work email above.</p>
             </div>
           )}
         </section>
       )}
 
-      <div className="flex justify-end gap-2 border-t border-ink-100 pt-4">
-        <Link to={editing ? `/employees/${id}` : '/employees'} className="btn btn-ghost">Cancel</Link>
+      <div className="flex gap-3">
         <button disabled={saving} className="btn btn-primary">
           {saving ? 'Saving…' : editing ? 'Save changes' : 'Create employee'}
         </button>
+        <Link to={editing ? `/employees/${id}` : '/employees'} className="btn btn-secondary">Cancel</Link>
       </div>
     </form>
   );

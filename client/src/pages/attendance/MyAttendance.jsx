@@ -14,7 +14,7 @@ const STATUS = {
   HALF_DAY: { label: 'Half day', cell: 'bg-amber-50 border-amber-200', dot: 'bg-amber-500', text: 'text-amber-700' },
   ABSENT: { label: 'Absent', cell: 'bg-rose-50 border-rose-200', dot: 'bg-rose-500', text: 'text-rose-700' },
   LEAVE: { label: 'On leave', cell: 'bg-sky-50 border-sky-200', dot: 'bg-sky-500', text: 'text-sky-700' },
-  HOLIDAY: { label: 'Holiday', cell: 'bg-violet-50 border-violet-200', dot: 'bg-violet-500', text: 'text-violet-700' },
+  HOLIDAY: { label: 'Holiday', cell: 'bg-brand-50 border-brand-200', dot: 'bg-brand-500', text: 'text-brand-700' },
   WEEKEND: { label: 'Week off', cell: 'bg-slate-50 border-slate-200', dot: 'bg-slate-300', text: 'text-slate-500' },
 };
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -42,7 +42,7 @@ function PunchCard({ today, tz, onChanged }) {
     : { text: 'Not checked in', tone: 'text-slate-600 bg-slate-100' };
   return (
     <section className="card overflow-hidden">
-      <div className="bg-gradient-to-br from-brand-600 to-violet-600 px-5 py-5 text-white">
+      <div className="bg-brand-gradient px-5 py-5 text-white">
         <p className="text-xs font-medium uppercase tracking-wider text-brand-100">Punch</p>
         <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: tz })}</p>
         <p className="text-xs text-brand-100">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz })}</p>
@@ -67,7 +67,7 @@ function HolidayCard({ holidays, today }) {
   const upcoming = holidays.filter((h) => h.date.slice(0, 10) >= today).slice(0, 5);
   return (
     <section className="card p-5">
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800"><Sun size={15} className="text-violet-600" /> Holidays</h2>
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800"><Sun size={15} className="text-brand-600" /> Holidays</h2>
       {upcoming.length === 0 ? <p className="py-3 text-center text-sm text-slate-400">No more holidays this year.</p> : (
         <ul className="divide-y divide-slate-100">
           {upcoming.map((h) => (
@@ -117,7 +117,7 @@ function DaySheet({ day, info, holidayName, leaveName, tz, onClose, onCorrect })
     <Modal title={label} onClose={onClose} size="sm">
       <div className="space-y-4">
         <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${s.text ?? ''} ${s.cell ?? 'bg-slate-100'}`}>{s.label ?? 'Not recorded'}</span>
-        {holidayName && <p className="text-sm text-violet-700">{holidayName}</p>}
+        {holidayName && <p className="text-sm text-brand-700">{holidayName}</p>}
         {leaveName && <p className="text-sm text-sky-700">{leaveName}</p>}
         <dl className="grid grid-cols-3 gap-3 text-center text-sm">
           <div className="rounded-lg bg-slate-50 p-3"><dt className="text-xs text-slate-500">In</dt><dd className="mt-0.5 font-semibold tabular-nums">{hm(info?.checkIn, tz) ?? '—'}</dd></div>

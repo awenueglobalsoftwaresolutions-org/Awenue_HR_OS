@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Briefcase, CalendarDays, Clock, FolderOpen, Megaphone, Pencil, ClipboardList, UserCircle } from 'lucide-react';
+import { Briefcase, CalendarDays, Clock, FolderOpen, Megaphone, Pencil, ClipboardList } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
-import PageHeader from '../../components/common/PageHeader.jsx';
 import { categoryLabel, fmtDate, fullName, inputCls } from '../../lib/constants.js';
 
 const Row = ({ label, value }) => (
@@ -58,18 +57,17 @@ export default function SelfService() {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 animate-fade-up">
-      <PageHeader
-        icon={UserCircle}
-        title={fullName(p)}
-        subtitle={`${p.employeeCode} · ${p.designation?.title ?? 'No designation'} · ${p.department?.name ?? 'No department'}`}
-      />
+    <div className="max-w-4xl space-y-6">
+      <div>
+        <h1 className="page-title">{fullName(p)}</h1>
+        <p className="text-sm text-slate-500">{p.employeeCode} · {p.designation?.title ?? 'No designation'} · {p.department?.name ?? 'No department'}</p>
+      </div>
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <section className="card p-5">
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="rounded-xl border border-slate-200 bg-white p-5">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-[15px] font-semibold text-ink-900">Contact</h2>
-            <button onClick={() => setEditing(true)} className="flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-800"><Pencil size={13} /> Edit</button>
+            <h2 className="font-medium">Contact</h2>
+            <button onClick={() => setEditing(true)} className="flex items-center gap-1 text-sm text-brand-700 hover:underline"><Pencil size={13} /> Edit</button>
           </div>
           <dl>
             <Row label="Work email" value={p.workEmail} />
@@ -78,8 +76,8 @@ export default function SelfService() {
           </dl>
         </section>
 
-        <section className="card p-5">
-          <h2 className="mb-2 text-[15px] font-semibold text-ink-900">Employment</h2>
+        <section className="rounded-xl border border-slate-200 bg-white p-5">
+          <h2 className="mb-2 font-medium">Employment</h2>
           <dl>
             <Row label="Category" value={categoryLabel(p.category)} />
             <Row label="Joined" value={fmtDate(p.joiningDate)} />
@@ -91,17 +89,17 @@ export default function SelfService() {
       </div>
 
       <section>
-        <h2 className="mb-3 text-[15px] font-semibold text-ink-900">Quick links</h2>
+        <h2 className="mb-3 font-medium">Quick links</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {links.map((l) => (
-            <Link key={l.to} to={l.to} className="surface-card flex items-start gap-3 p-4 hover:-translate-y-0.5 hover:shadow-card-hover">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100"><l.icon size={17} /></span>
-              <div><p className="text-sm font-semibold text-ink-900">{l.label}</p><p className="text-xs text-ink-500">{l.hint}</p></div>
+            <Link key={l.to} to={l.to} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 hover:border-brand-500">
+              <l.icon size={18} className="mt-0.5 text-brand-600" />
+              <div><p className="text-sm font-medium">{l.label}</p><p className="text-xs text-slate-500">{l.hint}</p></div>
             </Link>
           ))}
-          <Link to="/documents" className="surface-card flex items-start gap-3 p-4 hover:-translate-y-0.5 hover:shadow-card-hover">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100"><FolderOpen size={17} /></span>
-            <div><p className="text-sm font-semibold text-ink-900">Documents</p><p className="text-xs text-ink-500">Contracts, ID proofs and policies</p></div>
+          <Link to="/documents" className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 hover:border-brand-500">
+            <FolderOpen size={18} className="mt-0.5 text-brand-600" />
+            <div><p className="text-sm font-medium">Documents</p><p className="text-xs text-slate-500">Contracts, ID proofs and policies</p></div>
           </Link>
         </div>
       </section>

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Paperclip, Plus, Receipt, Trash2 } from 'lucide-react';
-import PageHeader from '../../components/common/PageHeader.jsx';
+import { Paperclip, Plus, Trash2 } from 'lucide-react';
 import { api, tokenStore } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
@@ -316,11 +315,11 @@ export default function Expenses() {
   if (!tabs.length) return <p className="text-slate-500">You do not have access to this module.</p>;
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
   return (
-    <div className="mx-auto max-w-7xl space-y-5 animate-fade-up">
-      <PageHeader icon={Receipt} title="Expenses" subtitle="Expense claims, receipts, manager approvals, and category limits." />
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-ink-200">
+    <div className="space-y-6">
+      <h1 className="page-title">Expenses</h1>
+      <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
         {tabs.map((t) => (
-          <button key={t.id} role="tab" aria-selected={current.id === t.id} onClick={() => setTab(t.id)}
+          <button key={t.id} onClick={() => setTab(t.id)}
             className={`tab ${current.id === t.id ? 'tab-active' : ''}`}>{t.label}</button>
         ))}
       </div>

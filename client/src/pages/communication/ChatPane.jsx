@@ -7,7 +7,7 @@ import { Avatar, Ticks, clock, dayLabel, sameDay, textColorFor } from './chat-ui
 import GroupInfo from './GroupInfo.jsx';
 
 const PAGE = 40;
-const BG = { backgroundColor: '#efeae2', backgroundImage: 'radial-gradient(#dcd5c8 1px, transparent 1px)', backgroundSize: '18px 18px' };
+const BG = { backgroundColor: '#EAF4EA', backgroundImage: 'radial-gradient(#C2EDC0 1px, transparent 1px)', backgroundSize: '18px 18px' };
 
 export default function ChatPane({ summary, onBack, onChanged, onLeft }) {
   const toast = useToast();
@@ -128,7 +128,7 @@ export default function ChatPane({ summary, onBack, onChanged, onLeft }) {
           return (
             <div key={r.key} className={`group flex gap-1 ${m.mine ? 'justify-end' : 'justify-start'} ${showName ? 'mt-2' : ''}`}>
               {m.mine && actions}
-              <div onClick={() => setSelected(selected === m.id ? null : m.id)} className={`max-w-[80%] rounded-lg px-2.5 py-1.5 shadow-sm sm:max-w-[65%] ${m.mine ? 'bg-[#d9fdd3]' : 'bg-white'}`}>
+              <div onClick={() => setSelected(selected === m.id ? null : m.id)} className={`max-w-[80%] rounded-lg px-2.5 py-1.5 shadow-sm sm:max-w-[65%] ${m.mine ? 'bg-brand-200' : 'bg-white'}`}>
                 {showName && <p className={`text-xs font-semibold ${textColorFor(m.senderId)}`}>{m.senderName}</p>}
                 {m.replyTo && (
                   <div className="mb-1 rounded border-l-4 border-brand-500 bg-black/5 px-2 py-1 text-xs">

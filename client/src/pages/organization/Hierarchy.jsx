@@ -24,5 +24,5 @@ export default function Hierarchy() {
   if (error) return <p className="text-red-600">{error}</p>;
   if (!tree) return <p className="loading">Loading…</p>;
   if (!tree.length) return <p className="text-slate-500">No departments yet. Add one in the Departments tab.</p>;
-  return <ul className="card max-w-3xl p-3">{tree.map((n) => <Node key={n.id} node={n} />)}</ul>;
+  return <ul className="max-w-3xl rounded-xl border border-slate-200 bg-white p-3">{tree.map((n) => <Node key={n.id} node={n} />)}</ul>;
 }

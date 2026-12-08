@@ -1,6 +1,6 @@
 const STYLE = {
   PRESENT: 'bg-green-50 text-green-700', HALF_DAY: 'bg-amber-50 text-amber-700', ABSENT: 'bg-red-50 text-red-700',
-  LEAVE: 'bg-sky-50 text-sky-700', HOLIDAY: 'bg-violet-50 text-violet-700', WEEKEND: 'bg-slate-100 text-slate-500',
+  LEAVE: 'bg-sky-50 text-sky-700', HOLIDAY: 'bg-brand-50 text-brand-700', WEEKEND: 'bg-slate-100 text-slate-500',
 };
 const LABEL = { PRESENT: 'Present', HALF_DAY: 'Half day', ABSENT: 'Absent', LEAVE: 'Leave', HOLIDAY: 'Holiday', WEEKEND: 'Week off' };
 

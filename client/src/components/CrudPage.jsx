@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FolderOpen, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { inputCls } from '../lib/constants.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useToast } from './ui/Toast.jsx';
 import { ConfirmDialog, Modal } from './ui/Modal.jsx';
 import Pager from './ui/Pager.jsx';
-import EmptyState from './common/EmptyState.jsx';
 
 const LIMIT = 15;
 
 /**
  * Reusable list + create/edit/delete page.
+ * config: { title, noun, endpoint, columns[{label, render(row)}], fields[{name,label,type,required,optionsFrom,optionLabel}],
+ *           filter?{name,label,optionsFrom}, permission }
  */
 export default function CrudPage({ title, noun, endpoint, columns, fields, filter, permission, allowDelete = true }) {
   const { can } = useAuth();
@@ -24,7 +25,7 @@ export default function CrudPage({ title, noun, endpoint, columns, fields, filte
   const [filterValue, setFilterValue] = useState('');
   const [filterOptions, setFilterOptions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState(null);
+  const [form, setForm] = useState(null);       // { id?, values, options, error }
   const [saving, setSaving] = useState(false);
   const [toDelete, setToDelete] = useState(null);
 
@@ -92,88 +93,71 @@ export default function CrudPage({ title, noun, endpoint, columns, fields, filte
   };
 
   const pages = Math.max(1, Math.ceil(data.total / LIMIT));
-  const hasFilters = Boolean(q || filterValue);
 
   return (
     <div className="space-y-4">
-      <div className="card flex flex-wrap items-center gap-3 p-4">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="relative">
-          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-ink-400" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${title.toLowerCase()}…`} className={`${inputCls} w-64 !rounded-full !bg-ink-50 !py-1.5 !pl-10`} />
+          <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${title.toLowerCase()}…`} className={`${inputCls} w-64 pl-9`} />
         </div>
         {filter && (
-          <select value={filterValue} onChange={(e) => setFilterValue(e.target.value)} className={`${inputCls} w-52 !py-1.5`}>
+          <select value={filterValue} onChange={(e) => setFilterValue(e.target.value)} className={`${inputCls} w-56`}>
             <option value="">{filter.label}</option>
             {filterOptions.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </select>
         )}
-        {hasFilters && (
-          <button type="button" onClick={() => { setQ(''); setFilterValue(''); }} className="text-xs font-medium text-brand-600 hover:text-brand-800">
-            Clear filters
-          </button>
-        )}
         {canManage && (
-          <button onClick={() => openForm(null)} className="btn btn-primary btn-sm ml-auto">
-            <Plus className="h-4 w-4" /> Add {noun.toLowerCase()}
+          <button onClick={() => openForm(null)} className="btn btn-primary ml-auto">
+            <Plus size={16} /> Add {noun.toLowerCase()}
           </button>
         )}
       </div>
 
       <div className="table-card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13px]">
-            <thead>
-              <tr>
-                {columns.map((c) => <th key={c.label} className="px-3 py-2.5 font-semibold">{c.label}</th>)}
-                {canManage && <th className="w-24 px-3 py-2.5" />}
-              </tr>
-            </thead>
-            <tbody className={loading && data.items.length ? 'opacity-60' : ''}>
-              {loading && !data.items.length && <tr><td colSpan={columns.length + 1} className="px-4 py-8 text-center text-ink-400 loading-cell">Loading…</td></tr>}
-              {!loading && data.items.length === 0 && (
-                <tr>
-                  <td colSpan={columns.length + 1}>
-                    <EmptyState
-                      icon={FolderOpen}
-                      title={`No ${title.toLowerCase()} found`}
-                      description={hasFilters ? 'Try adjusting your search or filter criteria.' : `Create your first ${noun.toLowerCase()} to populate this directory.`}
-                      action={canManage && !hasFilters ? <button onClick={() => openForm(null)} className="btn btn-primary btn-sm"><Plus className="h-4 w-4" /> Add {noun.toLowerCase()}</button> : null}
-                    />
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+            <tr>
+              {columns.map((c) => <th key={c.label} className="px-4 py-3 font-medium">{c.label}</th>)}
+              {canManage && <th className="w-24 px-4 py-3" />}
+            </tr>
+          </thead>
+          <tbody>
+            {loading && <tr><td colSpan={columns.length + 1} className="px-4 py-8 text-center text-slate-400 loading-cell">Loading…</td></tr>}
+            {!loading && data.items.length === 0 && (
+              <tr><td colSpan={columns.length + 1} className="px-4 py-8 text-center text-slate-400">No {title.toLowerCase()} found.</td></tr>
+            )}
+            {!loading && data.items.map((row) => (
+              <tr key={row.id} className="border-b border-slate-100 last:border-0">
+                {columns.map((c) => <td key={c.label} className="px-4 py-3">{c.render(row)}</td>)}
+                {canManage && (
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-1">
+                      <button onClick={() => openForm(row)} className="rounded p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Edit"><Pencil size={15} /></button>
+                      {allowDelete && <button onClick={() => setToDelete(row)} className="rounded p-1.5 text-red-500 hover:bg-red-50" aria-label="Delete"><Trash2 size={15} /></button>}
+                    </div>
                   </td>
-                </tr>
-              )}
-              {data.items.map((row) => (
-                <tr key={row.id}>
-                  {columns.map((c) => <td key={c.label} className="px-3 py-2.5 text-ink-700">{c.render(row)}</td>)}
-                  {canManage && (
-                    <td className="px-3 py-2.5">
-                      <div className="flex justify-end gap-1">
-                        <button onClick={() => openForm(row)} className="icon-btn h-8 w-8" aria-label="Edit" title="Edit"><Pencil size={15} /></button>
-                        {allowDelete && <button onClick={() => setToDelete(row)} className="icon-btn h-8 w-8 text-red-600 hover:bg-red-50 hover:text-red-700" aria-label="Delete" title="Delete"><Trash2 size={15} /></button>}
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-ink-500">
-        <span className="tabular-nums">{data.total} total</span>
+      <div className="flex items-center justify-between text-sm text-slate-500">
+        <span>{data.total} total</span>
         <Pager page={page} pages={pages} onChange={setPage} />
       </div>
 
       {form && (
         <Modal title={`${form.id ? 'Edit' : 'Add'} ${noun.toLowerCase()}`} onClose={() => setForm(null)}>
           <form onSubmit={submit} className="space-y-4">
-            {form.error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{form.error}</p>}
+            {form.error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{form.error}</p>}
             {fields.map((f) => (
               <label key={f.name} className="block text-sm">
-                {f.type !== 'checkbox' && <span className="label">{f.label}{f.required && ' *'}</span>}
+                {f.type !== 'checkbox' && <span className="mb-1 block text-slate-600">{f.label}{f.required && ' *'}</span>}
                 {f.type === 'checkbox' ? (
-                  <span className="flex items-center gap-2 text-ink-700">
+                  <span className="flex items-center gap-2 text-slate-700">
                     <input type="checkbox" checked={!!form.values[f.name]} onChange={(e) => setForm({ ...form, values: { ...form.values, [f.name]: e.target.checked } })} />
                     {f.label}
                   </span>
@@ -190,9 +174,11 @@ export default function CrudPage({ title, noun, endpoint, columns, fields, filte
                 )}
               </label>
             ))}
-            <div className="flex justify-end gap-2 border-t border-ink-100 pt-4">
-              <button type="button" onClick={() => setForm(null)} className="btn btn-ghost">Cancel</button>
-              <button disabled={saving} className="btn btn-primary">{saving ? 'Saving…' : 'Save'}</button>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setForm(null)} className="btn btn-secondary">Cancel</button>
+              <button disabled={saving} className="btn btn-primary">
+                {saving ? 'Saving…' : 'Save'}
+              </button>
             </div>
           </form>
         </Modal>

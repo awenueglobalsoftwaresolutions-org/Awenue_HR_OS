@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Settings as SettingsIcon } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
-import PageHeader from '../../components/common/PageHeader.jsx';
 import { inputCls } from '../../lib/constants.js';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -50,12 +48,12 @@ export default function Settings() {
     } catch (err) { setError(err.details?.map((d) => `${d.path}: ${d.message}`).join('; ') || err.message); window.scrollTo({ top: 0, behavior: 'smooth' }); } finally { setSaving(false); }
   };
 
-  const card = 'card space-y-4 p-5';
+  const card = 'space-y-4 rounded-xl border border-slate-200 bg-white p-6';
   return (
-    <form onSubmit={save} className="mx-auto max-w-3xl space-y-5 animate-fade-up">
-      <PageHeader icon={SettingsIcon} title="Company Settings" subtitle="Company profile, work week hours, timezone, and employee ID prefix." />
-      {!canEdit && <p className="rounded-xl border border-ink-100 bg-white px-4 py-3 text-sm text-ink-600">You can view these settings but not change them.</p>}
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+    <form onSubmit={save} className="max-w-3xl space-y-6">
+      <h1 className="page-title">Company Settings</h1>
+      {!canEdit && <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">You can view these settings but not change them.</p>}
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       <fieldset disabled={!canEdit} className="space-y-6">
         <section className={card}>

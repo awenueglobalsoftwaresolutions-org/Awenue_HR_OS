@@ -76,10 +76,10 @@ export function UploadModal({ defaultEmployee = null, allowClassified = false, d
             {!defaultEmployee && !emp && <span className="mt-1 block text-xs text-slate-400">Leave empty for a company document</span>}</div>
         </div>
         {allowClassified && (
-          <label className="flex items-start gap-3 rounded-lg border border-violet-200 bg-violet-50/60 p-3 text-sm">
+          <label className="flex items-start gap-3 rounded-lg border border-brand-200 bg-brand-50/60 p-3 text-sm">
             <input type="checkbox" checked={v.classified} onChange={(e) => setV({ ...v, classified: e.target.checked })} className="mt-0.5" />
-            <span><span className="flex items-center gap-1.5 font-medium text-violet-800"><Lock size={13} /> Classified</span>
-              <span className="block text-xs text-violet-700">Only Super Admin can see or delete this. HR and the person it belongs to cannot.</span></span>
+            <span><span className="flex items-center gap-1.5 font-medium text-brand-800"><Lock size={13} /> Classified</span>
+              <span className="block text-xs text-brand-700">Only Super Admin can see or delete this. HR and the person it belongs to cannot.</span></span>
           </label>
         )}
         {busy && (
@@ -164,7 +164,7 @@ export function DocumentTable({ scope, employeeId = null, employeeName = '', man
               <tr key={d.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/60">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${d.classified ? 'bg-violet-50 text-violet-600' : 'bg-slate-100 text-slate-500'}`}>{d.classified ? <Lock size={15} /> : <FileText size={15} />}</span>
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${d.classified ? 'bg-brand-50 text-brand-600' : 'bg-slate-100 text-slate-500'}`}>{d.classified ? <Lock size={15} /> : <FileText size={15} />}</span>
                     <div className="min-w-0"><p className="truncate font-medium text-slate-900">{d.title}</p><p className="truncate text-xs text-slate-400">{d.fileName}</p></div>
                   </div>
                 </td>
@@ -245,7 +245,7 @@ export default function Documents() {
         ))}
       </nav>
       {current.id === 'classified' && (
-        <div className="flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900">
+        <div className="flex items-start gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
           <Lock size={16} className="mt-0.5 shrink-0" /> Classified documents are hidden from HR and from the people they concern. Handle them with care.
         </div>
       )}

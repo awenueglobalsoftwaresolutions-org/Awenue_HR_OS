@@ -1,7 +1,7 @@
 import { Check, CheckCheck } from 'lucide-react';
 
-const COLORS = ['bg-rose-500', 'bg-orange-500', 'bg-amber-500', 'bg-emerald-500', 'bg-teal-500', 'bg-sky-500', 'bg-indigo-500', 'bg-fuchsia-500'];
-const TEXT_COLORS = ['text-rose-600', 'text-orange-600', 'text-amber-600', 'text-emerald-600', 'text-teal-600', 'text-sky-600', 'text-indigo-600', 'text-fuchsia-600'];
+const COLORS = ['bg-rose-500', 'bg-orange-500', 'bg-amber-500', 'bg-emerald-500', 'bg-teal-500', 'bg-sky-500', 'bg-brand-500', 'bg-fuchsia-500'];
+const TEXT_COLORS = ['text-rose-600', 'text-orange-600', 'text-amber-600', 'text-emerald-600', 'text-teal-600', 'text-sky-600', 'text-brand-600', 'text-fuchsia-600'];
 const hash = (s = '') => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 export const colorFor = (key) => COLORS[hash(key) % COLORS.length];
 export const textColorFor = (key) => TEXT_COLORS[hash(key) % TEXT_COLORS.length];

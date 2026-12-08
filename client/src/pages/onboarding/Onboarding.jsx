@@ -470,7 +470,7 @@ function MyOnboarding() {
   return (
     <div className="space-y-5">
       <section className="card relative overflow-hidden p-6">
-        <div className="absolute inset-0 -z-0 bg-gradient-to-br from-brand-50 via-white to-violet-50" aria-hidden="true" />
+        <div className="absolute inset-0 -z-0 bg-gradient-to-br from-brand-50 via-white to-brand-100" aria-hidden="true" />
         <div className="relative flex flex-wrap items-center gap-5">
           <Sparkles size={28} className="text-brand-600" />
           <div className="min-w-0 flex-1">
