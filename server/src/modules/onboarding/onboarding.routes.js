@@ -16,6 +16,7 @@ router.get('/templates', manage, run(async (_req, res) => res.json(await svc.lis
 router.post('/templates', manage, validate(v.templateSchema), run(async (req, res) => res.status(201).json(await svc.createTemplate(req.body, req.user, req.ip))));
 router.get('/templates/:id', manage, run(async (req, res) => res.json(await svc.getTemplate(req.params.id))));
 router.patch('/templates/:id', manage, validate(v.updateTemplateSchema), run(async (req, res) => res.json(await svc.updateTemplate(req.params.id, req.body, req.user, req.ip))));
+router.post('/templates/:id/duplicate', manage, run(async (req, res) => res.status(201).json(await svc.duplicateTemplate(req.params.id, req.user, req.ip))));
 
 router.get('/plans', manage, validate(v.planQuery, 'query'), run(async (req, res) => res.json(await svc.listPlans(req.query))));
 router.post('/plans', manage, validate(v.startSchema), run(async (req, res) => res.status(201).json(await svc.startPlan(req.body, req.user, req.ip))));

@@ -7,7 +7,7 @@ const emptyToNull = z.string().trim().optional().transform((v) => v || null);
 
 export const listQuery = z.object({
   ...paging,
-  scope: z.enum(['company', 'personal', 'all']).default('company'),
+  scope: z.enum(['company', 'employee', 'classified', 'personal', 'all']).default('company'),
   employeeId: emptyToNull,
   category: z.enum(CATEGORIES).optional(),
   q: z.string().trim().optional(),
@@ -21,4 +21,5 @@ export const uploadQuery = z.object({
   category: z.enum(CATEGORIES).default('OTHER'),
   employeeId: emptyToNull,
   expiresOn: dateStr.optional(),
+  classified: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
 });

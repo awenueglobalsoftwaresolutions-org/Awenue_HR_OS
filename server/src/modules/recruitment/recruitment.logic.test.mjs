@@ -24,3 +24,24 @@ test('openings fill up', () => {
   assert.equal(isFilled(1, 1), true);
   assert.equal(isFilled(0, 2), false);
 });
+import { CRITERIA, canOfferMove, recommendation, scorecardAverage } from './recruitment.logic.js';
+
+test('scorecard averages across criteria and ignores blanks', () => {
+  assert.equal(scorecardAverage({ technical: 4, communication: 3, problem: 4, ownership: 3 }), 3.5);
+  assert.equal(scorecardAverage({ technical: 2 }), 2);
+  assert.equal(scorecardAverage(null), null);
+  assert.equal(CRITERIA.length, 4);
+});
+test('recommendations follow the scorecard average', () => {
+  assert.equal(recommendation(3.6), 'Strong hire');
+  assert.equal(recommendation(3), 'Hire');
+  assert.equal(recommendation(2.2), 'Undecided');
+  assert.equal(recommendation(1.4), 'No hire');
+  assert.equal(recommendation(null), 'No scorecard');
+});
+test('offers move forward only in sequence and never reopen', () => {
+  assert.equal(canOfferMove('DRAFT', 'SENT'), true);
+  assert.equal(canOfferMove('SENT', 'ACCEPTED'), true);
+  assert.equal(canOfferMove('ACCEPTED', 'DRAFT'), false);
+  assert.equal(canOfferMove('DECLINED', 'SENT'), false);
+});

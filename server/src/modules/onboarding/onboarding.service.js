@@ -12,7 +12,7 @@ const ITEM_ORDER = [{ dueDate: 'asc' }, { sortOrder: 'asc' }];
 const fullName = (e) => `${e.firstName} ${e.lastName}`;
 const tokens = (q) => (q || '').split(/\s+/).filter(Boolean);
 const PLAN_INCLUDE = {
-  employee: { select: { id: true, employeeCode: true, firstName: true, lastName: true, userId: true, department: { select: { name: true } } } },
+  employee: { select: { id: true, employeeCode: true, firstName: true, lastName: true, userId: true, joiningDate: true, workEmail: true, department: { select: { name: true } }, designation: { select: { title: true } }, location: { select: { name: true } }, manager: { select: { firstName: true, lastName: true } } } },
   template: { select: { name: true } },
   items: { orderBy: ITEM_ORDER },
 };
@@ -24,7 +24,7 @@ async function activeUserId(employeeId) {
 }
 const shapeItem = (i, today) => ({
   id: i.id, title: i.title, description: i.description, category: i.category, ownerRole: i.ownerRole,
-  ownerUserId: i.ownerUserId, dueDate: i.dueDate, status: i.status, note: i.note, completedAt: i.completedAt,
+  ownerUserId: i.ownerUserId, ownerName: i.ownerName ?? null, dueDate: i.dueDate, status: i.status, note: i.note, completedAt: i.completedAt,
   overdue: isOverdue(i, today),
 });
 const shapePlan = (p, items, today) => ({
@@ -119,7 +119,7 @@ export async function listPlans(query) {
     prisma.onboardingPlan.findMany({
       where, orderBy: { createdAt: 'desc' }, skip: (query.page - 1) * query.limit, take: query.limit,
       include: {
-        employee: { select: { id: true, employeeCode: true, firstName: true, lastName: true, department: { select: { name: true } } } },
+        employee: { select: { id: true, employeeCode: true, firstName: true, lastName: true, joiningDate: true, department: { select: { name: true } } } },
         template: { select: { name: true } },
         items: { select: { status: true, dueDate: true } },
       },
@@ -140,10 +140,34 @@ export async function getPlan(id, user) {
   const p = await prisma.onboardingPlan.findUnique({ where: { id }, include: PLAN_INCLUDE });
   if (!p) throw new HttpError(404, 'Onboarding plan not found');
   const today = todayUTC();
-  if (can(user, 'onboarding.manage') || p.employee.userId === user.id) return shapePlan(p, p.items, today);
-  const mine = p.items.filter((i) => i.ownerUserId === user.id);
+  const names = await namesForUsers(p.items.map((i) => i.ownerUserId));
+  const items = p.items.map((i) => ({ ...i, ownerName: names[i.ownerUserId] ?? null }));
+  if (can(user, 'onboarding.manage') || p.employee.userId === user.id) {
+    return { ...shapePlan(p, items, today), source: await hiringSource(p.employeeId) };
+  }
+  const mine = items.filter((i) => i.ownerUserId === user.id);
   if (!mine.length) throw new HttpError(404, 'Onboarding plan not found');
-  return shapePlan(p, mine, today);
+  return { ...shapePlan(p, mine, today), source: null };
+}
+
+// Display names for task owners: the employee's name, or the login email when there is no employee record.
+async function namesForUsers(userIds) {
+  const ids = [...new Set(userIds.filter(Boolean))];
+  if (!ids.length) return {};
+  const emps = await prisma.employee.findMany({ where: { userId: { in: ids } }, select: { userId: true, firstName: true, lastName: true } });
+  const map = Object.fromEntries(emps.map((e) => [e.userId, `${e.firstName} ${e.lastName}`]));
+  const missing = ids.filter((id) => !map[id]);
+  if (missing.length) (await prisma.user.findMany({ where: { id: { in: missing } }, select: { id: true, email: true } })).forEach((u) => { map[u.id] = u.email; });
+  return map;
+}
+
+// Where the joiner came from, so HR can jump back to the candidate and the opening.
+async function hiringSource(employeeId) {
+  const app = await prisma.application.findFirst({
+    where: { employeeId }, select: { id: true, opening: { select: { title: true } }, candidate: { select: { firstName: true, lastName: true, source: true } } },
+  });
+  if (!app) return null;
+  return { applicationId: app.id, candidate: `${app.candidate.firstName} ${app.candidate.lastName}`, opening: app.opening.title, source: app.candidate.source ?? null };
 }
 
 export async function myPlan(user) {
@@ -193,6 +217,18 @@ export async function updateItem(id, data, user, ip) {
     changes.completedById = done ? user.id : null;
   }
   if (data.note !== undefined) changes.note = data.note;
+  // Reassigning an owner or moving a due date is an HR decision; owners can only progress their own tasks.
+  if ((data.ownerUserId !== undefined || data.dueDate !== undefined) && !can(user, 'onboarding.manage')) {
+    throw new HttpError(403, 'Only HR can reassign tasks or change due dates');
+  }
+  if (data.dueDate !== undefined) changes.dueDate = data.dueDate;
+  if (data.ownerUserId !== undefined && data.ownerUserId !== item.ownerUserId) {
+    if (data.ownerUserId) {
+      const owner = await prisma.user.findFirst({ where: { id: data.ownerUserId, isActive: true }, select: { id: true } });
+      if (!owner) throw new HttpError(400, 'That person is not an active user, so they cannot own this task');
+    }
+    changes.ownerUserId = data.ownerUserId;
+  }
   if (!Object.keys(changes).length) return shapeItem(item, todayUTC());
 
   const { row, completedNow } = await prisma.$transaction(async (tx) => {
@@ -210,10 +246,29 @@ export async function updateItem(id, data, user, ip) {
   });
 
   await audit({ actorId: user.id, action: 'ONBOARDING_ITEM_UPDATE', entity: 'OnboardingItem', entityId: id, before: { status: item.status }, after: { status: row.status, note: row.note }, ip });
+  if (changes.ownerUserId) {
+    await notify([changes.ownerUserId], { title: 'Onboarding task assigned to you', body: `${item.title} for ${fullName(item.plan.employee)}.`, link: LINK });
+  }
   if (completedNow) {
     await notify(await permissionUserIds('onboarding.manage', user.id), {
       title: 'Onboarding completed', body: `All onboarding tasks are done for ${fullName(item.plan.employee)}.`, link: LINK,
     });
   }
   return shapeItem(row, todayUTC());
+}
+
+// Copies a template with its tasks, so HR can adapt a standard checklist without touching the original.
+export async function duplicateTemplate(id, user, ip) {
+  const src = await getTemplate(id);
+  let name = `${src.name} (copy)`;
+  for (let n = 2; await prisma.onboardingTemplate.findUnique({ where: { name } }); n += 1) name = `${src.name} (copy ${n})`;
+  const row = await prisma.onboardingTemplate.create({
+    data: {
+      name, description: src.description, isActive: false,
+      tasks: { create: src.tasks.map((t, i) => ({ title: t.title, description: t.description, category: t.category, ownerRole: t.ownerRole, dueDays: t.dueDays, sortOrder: i })) },
+    },
+    include: { tasks: { orderBy: { sortOrder: 'asc' } } },
+  });
+  await audit({ actorId: user.id, action: 'DUPLICATE', entity: 'OnboardingTemplate', entityId: row.id, after: { from: src.name }, ip });
+  return row;
 }

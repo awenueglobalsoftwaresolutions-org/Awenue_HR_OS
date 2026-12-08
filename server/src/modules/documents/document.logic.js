@@ -31,6 +31,9 @@ export function contentDisposition(name) {
 // HR sees everything. Everyone else sees company documents and documents about themselves.
 export function canView(doc, user, myEmployeeId) {
   if (doc.deletedAt) return false;
+  // Classified documents are for classified holders only, even when the viewer is HR or the person concerned.
+  if (doc.classified && !user.permissions.includes('documents.classified')) return false;
+  if (doc.candidateId) return user.permissions.includes('recruitment.read');
   if (user.permissions.includes('documents.manage')) return true;
   if (!doc.employeeId) return true;
   return !!myEmployeeId && doc.employeeId === myEmployeeId;

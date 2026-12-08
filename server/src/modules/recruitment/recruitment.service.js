@@ -3,7 +3,9 @@ import { HttpError } from '../../middleware/error.js';
 import { audit } from '../../shared/audit/audit.service.js';
 import { notify } from '../../shared/notifications/notification.service.js';
 import { create as createEmployee } from '../employees/employee.service.js';
-import { canHire, canMoveStage, canSchedule, isFilled } from './recruitment.logic.js';
+import { canHire, canMoveStage, canOfferMove, canSchedule, isFilled, recommendation, scorecardAverage } from './recruitment.logic.js';
+import { softDeleteDocument, storeDocument } from '../documents/document.service.js';
+import { startPlan } from '../onboarding/onboarding.service.js';
 
 const LINK = '/recruitment';
 const can = (user, perm) => user.permissions.includes(perm);
@@ -108,7 +110,12 @@ export async function listApplications(query) {
     }),
     prisma.application.count({ where }),
   ]);
-  return { items: rows, total, page: query.page, limit: query.limit };
+  // Latest offer per application, so the board can show offer badges.
+  const latest = {};
+  for (const o of await prisma.offer.findMany({ where: { applicationId: { in: rows.map((r) => r.id) } }, orderBy: { createdAt: 'desc' }, select: { applicationId: true, status: true } })) {
+    latest[o.applicationId] ??= o.status;
+  }
+  return { items: rows.map((r) => ({ ...r, offerStatus: latest[r.id] ?? null })), total, page: query.page, limit: query.limit };
 }
 
 export async function getApplication(id) {
@@ -122,7 +129,7 @@ export async function getApplication(id) {
     },
   });
   if (!app) throw new HttpError(404, 'Application not found');
-  return app;
+  return { ...app, onboarding: await onboardingFor(app.employeeId) };
 }
 
 export async function moveStage(id, data, user, ip) {
@@ -171,7 +178,7 @@ export async function submitFeedback(interviewId, data, user, ip) {
   if (iv.interviewerId !== user.id && !can(user, 'recruitment.manage')) throw new HttpError(403, 'Only the interviewer can add feedback');
   const row = await prisma.interview.update({
     where: { id: interviewId },
-    data: { ...(data.feedback !== undefined && { feedback: data.feedback }), ...(data.result !== undefined && { result: data.result }) },
+    data: { ...(data.feedback !== undefined && { feedback: data.feedback }), ...(data.result !== undefined && { result: data.result }), ...(data.scores !== undefined && { scores: data.scores }) },
   });
   await audit({ actorId: user.id, action: 'INTERVIEW_FEEDBACK', entity: 'Interview', entityId: interviewId, after: { result: row.result }, ip });
   return row;
@@ -192,6 +199,20 @@ export async function hire(appId, data, user, ip) {
   if (!app) throw new HttpError(404, 'Application not found');
   if (!canHire(app.stage, app.employeeId)) throw new HttpError(409, app.employeeId ? 'This candidate is already hired' : 'Only candidates with an offer can be hired');
   if (isFilled(app.opening.filledCount, app.opening.openings)) throw new HttpError(409, 'All positions for this role are filled');
+  const accepted = await prisma.offer.findFirst({ where: { applicationId: appId, status: 'ACCEPTED' }, orderBy: { createdAt: 'desc' } });
+  if (!accepted) throw new HttpError(409, 'The candidate must accept an offer before they can be hired');
+  const joiningDate = data.joiningDate ?? accepted.joiningDate;
+  if (!joiningDate) throw new HttpError(400, 'Set a joining date on the offer, or enter one here');
+
+  // The checklist is checked before anything is created, so a bad choice never leaves half a hire behind.
+  let templateId = data.onboardingTemplateId ?? null;
+  if (templateId) {
+    const t = await prisma.onboardingTemplate.findFirst({ where: { id: templateId, isActive: true }, include: { _count: { select: { tasks: true } } } });
+    if (!t || !t._count.tasks) throw new HttpError(400, 'That onboarding checklist is not available');
+  } else {
+    const active = await prisma.onboardingTemplate.findMany({ where: { isActive: true }, select: { id: true }, take: 2 });
+    if (active.length === 1) templateId = active[0].id;
+  }
 
   const emp = await createEmployee({
     firstName: app.candidate.firstName,
@@ -199,7 +220,7 @@ export async function hire(appId, data, user, ip) {
     workEmail: data.workEmail ?? app.candidate.email,
     phone: data.phone ?? app.candidate.phone ?? null,
     category: data.category,
-    joiningDate: data.joiningDate,
+    joiningDate,
     departmentId: data.departmentId ?? app.opening.departmentId ?? null,
     designationId: data.designationId ?? app.opening.designationId ?? null,
     locationId: data.locationId ?? app.opening.locationId ?? null,
@@ -215,6 +236,134 @@ export async function hire(appId, data, user, ip) {
     });
     await tx.applicationEvent.create({ data: { applicationId: appId, fromStage: 'OFFER', toStage: 'HIRED', actorId: user.id, note: `Employee ${emp.employeeCode} created` } });
   });
-  await audit({ actorId: user.id, action: 'CANDIDATE_HIRED', entity: 'Application', entityId: appId, after: { employeeId: emp.id, employeeCode: emp.employeeCode }, ip });
-  return { applicationId: appId, employeeId: emp.id, employeeCode: emp.employeeCode };
+  await audit({ actorId: user.id, action: 'CANDIDATE_HIRED', entity: 'Application', entityId: appId, after: { employeeId: emp.id, employeeCode: emp.employeeCode, checklist: templateId ? 'started' : 'none' }, ip });
+
+  // Hiring is the trigger for onboarding: the new employee's checklist starts on the same request.
+  let onboarding = { started: false, planId: null, reason: 'No onboarding checklist is set up yet. Create one in Onboarding.' };
+  if (templateId) {
+    try {
+      const plan = await startPlan({ employeeId: emp.id, templateId }, user, ip);
+      onboarding = { started: true, planId: plan.id, reason: null };
+    } catch (err) {
+      onboarding = { started: false, planId: null, reason: `Hired, but the checklist could not start: ${err.message}` };
+    }
+  }
+  return { applicationId: appId, employeeId: emp.id, employeeCode: emp.employeeCode, onboarding };
+}
+
+// ---------- Candidate profile
+export async function getCandidate(id) {
+  const c = await prisma.candidate.findUnique({
+    where: { id },
+    include: {
+      applications: {
+        orderBy: { createdAt: 'desc' },
+        include: {
+          opening: { select: { id: true, title: true, status: true } },
+          offers: { orderBy: { createdAt: 'desc' } },
+          interviews: { orderBy: [{ round: 'asc' }, { scheduledAt: 'asc' }] },
+          events: { orderBy: { createdAt: 'asc' } },
+        },
+      },
+    },
+  });
+  if (!c) throw new HttpError(404, 'Candidate not found');
+  const resumes = await prisma.document.findMany({ where: { candidateId: id, deletedAt: null }, select: { id: true, title: true, fileName: true, sizeBytes: true, createdAt: true }, orderBy: { createdAt: 'desc' } });
+  const applications = await Promise.all(c.applications.map(async (a) => ({
+    ...a,
+    onboarding: await onboardingFor(a.employeeId),
+    scorecards: a.interviews.map((iv) => {
+      const avg = scorecardAverage(iv.scores);
+      return { id: iv.id, round: iv.round, result: iv.result, feedback: iv.feedback, scores: iv.scores, average: avg, recommendation: recommendation(avg) };
+    }),
+  })));
+  return { ...c, resumes, applications };
+}
+
+// Checklist progress for a hired application, or null if no checklist has started.
+async function onboardingFor(employeeId) {
+  if (!employeeId) return null;
+  const plan = await prisma.onboardingPlan.findUnique({ where: { employeeId }, include: { items: { select: { status: true } } } });
+  if (!plan) return null;
+  return { id: plan.id, status: plan.status, done: plan.items.filter((i) => i.status !== 'PENDING').length, total: plan.items.length };
+}
+
+export async function updateCandidate(id, data, user, ip) {
+  const before = await prisma.candidate.findUnique({ where: { id } });
+  if (!before) throw new HttpError(404, 'Candidate not found');
+  if (data.email && data.email !== before.email && (await prisma.candidate.findUnique({ where: { email: data.email } }))) {
+    throw new HttpError(409, 'Another candidate already uses this email');
+  }
+  await prisma.candidate.update({ where: { id }, data });
+  await audit({ actorId: user.id, action: 'CANDIDATE_UPDATE', entity: 'Candidate', entityId: id, before: { email: before.email }, after: { fields: Object.keys(data) }, ip });
+  return getCandidate(id);
+}
+
+export async function uploadResume(id, buffer, fileName, user, ip) {
+  const c = await prisma.candidate.findUnique({ where: { id } });
+  if (!c) throw new HttpError(404, 'Candidate not found');
+  const doc = await storeDocument({ buffer, fileName, title: `Resume · ${fullName(c)}`, category: 'OTHER', candidateId: id, uploadedById: user.id, ip });
+  return { id: doc.id, title: doc.title, fileName: doc.fileName };
+}
+
+export async function removeResume(id, docId, user, ip) {
+  const doc = await prisma.document.findFirst({ where: { id: docId, candidateId: id, deletedAt: null } });
+  if (!doc) throw new HttpError(404, 'File not found');
+  await softDeleteDocument(docId);
+  await audit({ actorId: user.id, action: 'CANDIDATE_RESUME_REMOVE', entity: 'Candidate', entityId: id, ip });
+}
+
+// ---------- Offers
+export async function createOffer(appId, data, user, ip) {
+  const app = await prisma.application.findUnique({ where: { id: appId } });
+  if (!app) throw new HttpError(404, 'Application not found');
+  if (app.stage !== 'OFFER') throw new HttpError(409, 'Move the candidate to the offer stage before making an offer');
+  const open = await prisma.offer.findFirst({ where: { applicationId: appId, status: { in: ['DRAFT', 'SENT'] } } });
+  if (open) throw new HttpError(409, 'There is already an open offer. Withdraw it before making a new one');
+  const offer = await prisma.offer.create({ data: { applicationId: appId, offeredCtc: data.offeredCtc, joiningDate: data.joiningDate ?? null, notes: data.notes ?? null, createdById: user.id } });
+  await audit({ actorId: user.id, action: 'OFFER_CREATE', entity: 'Offer', entityId: offer.id, after: { applicationId: appId }, ip }); // salary is not logged
+  return offer;
+}
+
+export async function moveOffer(offerId, action, user, ip) {
+  const offer = await prisma.offer.findUnique({ where: { id: offerId } });
+  if (!offer) throw new HttpError(404, 'Offer not found');
+  const to = { send: 'SENT', accept: 'ACCEPTED', decline: 'DECLINED', withdraw: 'WITHDRAWN' }[action];
+  if (!canOfferMove(offer.status, to)) throw new HttpError(409, `This offer is ${offer.status.toLowerCase()} and cannot be ${({ send: 'sent', accept: 'accepted', decline: 'declined', withdraw: 'withdrawn' })[action]}`);
+  const now = new Date();
+  await prisma.$transaction(async (tx) => {
+    await tx.offer.update({ where: { id: offerId }, data: { status: to, ...(to === 'SENT' && { sentAt: now }), ...(['ACCEPTED', 'DECLINED', 'WITHDRAWN'].includes(to) && { decidedAt: now }) } });
+    if (to === 'ACCEPTED' || to === 'DECLINED') {
+      await tx.applicationEvent.create({ data: { applicationId: offer.applicationId, fromStage: 'OFFER', toStage: 'OFFER', actorId: user.id, note: `Offer ${to.toLowerCase()} by candidate` } });
+    }
+  });
+  await audit({ actorId: user.id, action: `OFFER_${to}`, entity: 'Offer', entityId: offerId, ip });
+  return { id: offerId, status: to };
+}
+
+// ---------- Hiring reports
+export async function hiringReport(query) {
+  const DAY = 864e5;
+  const where = { createdAt: { gte: query.from, lte: new Date(query.to.getTime() + DAY - 1) }, ...(query.openingId && { openingId: query.openingId }) };
+  const apps = await prisma.application.findMany({ where, select: { id: true, stage: true, createdAt: true, candidate: { select: { source: true } } } });
+  const funnel = Object.fromEntries(['APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED', 'REJECTED', 'WITHDRAWN'].map((s) => [s, 0]));
+  for (const a of apps) funnel[a.stage] += 1;
+  const hiredIds = apps.filter((a) => a.stage === 'HIRED').map((a) => a.id);
+  const hiredEvents = hiredIds.length ? await prisma.applicationEvent.findMany({ where: { applicationId: { in: hiredIds }, toStage: 'HIRED' }, select: { applicationId: true, createdAt: true } }) : [];
+  const start = Object.fromEntries(apps.map((a) => [a.id, a.createdAt]));
+  const days = hiredEvents.map((e) => (e.createdAt - start[e.applicationId]) / DAY);
+  const bySource = {};
+  for (const a of apps) {
+    const k = a.candidate.source?.trim() || 'Not recorded';
+    bySource[k] ??= { source: k, applied: 0, hired: 0 };
+    bySource[k].applied += 1;
+    if (a.stage === 'HIRED') bySource[k].hired += 1;
+  }
+  return {
+    total: apps.length,
+    funnel,
+    hired: hiredIds.length,
+    avgTimeToHireDays: days.length ? Math.round((days.reduce((x, y) => x + y, 0) / days.length) * 10) / 10 : null,
+    bySource: Object.values(bySource).sort((a, b) => b.applied - a.applied),
+  };
 }

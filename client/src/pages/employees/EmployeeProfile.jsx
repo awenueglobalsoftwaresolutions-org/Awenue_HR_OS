@@ -6,6 +6,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { ConfirmDialog, Modal } from '../../components/ui/Modal.jsx';
 import Avatar from '../../components/ui/Avatar.jsx';
+import { PersonDocuments } from '../documents/Documents.jsx';
 import { StatusBadge } from '../../components/ui/Badge.jsx';
 import { categoryLabel, fmtDate, fullName, inputCls } from '../../lib/constants.js';
 
@@ -74,17 +75,12 @@ export default function EmployeeProfile() {
   const { can, user } = useAuth();
   const [emp, setEmp] = useState(null);
   const [tab, setTab] = useState('Overview');
-  const [docs, setDocs] = useState(null);
   const [confirm, setConfirm] = useState(false);
   const [account, setAccount] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => api(`/employees/${id}`).then(setEmp).catch((e) => { toast.error(e.message); navigate('/employees'); }), [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setEmp(null); load(); setTab('Overview'); }, [load]);
-  useEffect(() => {
-    if (tab !== 'Documents' || !can('documents.manage') || docs) return;
-    api(`/documents?scope=all&employeeId=${id}&limit=50`).then((d) => setDocs(d.items)).catch(() => setDocs([]));
-  }, [tab, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!emp) return <div className="mx-auto max-w-5xl space-y-4" aria-busy="true"><div className="h-36 animate-pulse rounded-xl bg-slate-200/60" /><div className="h-72 animate-pulse rounded-xl bg-slate-200/60" /></div>;
 
@@ -96,7 +92,7 @@ export default function EmployeeProfile() {
     catch (e) { toast.error(e.message); setConfirm(false); } finally { setBusy(false); }
   };
   const c = emp.completeness;
-  const tabs = TABS.filter((t) => (t === 'Personal' ? hasPersonal : t === 'Access' ? can('users.read') || can('users.manage') || isSelf : t === 'Documents' ? can('documents.manage') : true));
+  const tabs = TABS.filter((t) => (t === 'Personal' ? hasPersonal : t === 'Access' ? can('users.read') || can('users.manage') || isSelf : t === 'Documents' ? (can('documents.manage') || isSelf) : true));
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
@@ -224,19 +220,7 @@ export default function EmployeeProfile() {
       )}
 
       {tab === 'Documents' && (
-        <Card title="Documents" action={<Link to="/documents" className="text-xs font-medium text-brand-700 hover:underline">Open document library</Link>}>
-          {!docs ? <p className="loading">Loading…</p> : docs.length === 0 ? <p className="py-6 text-center text-sm text-slate-400">No documents on file for this person.</p> : (
-            <ul className="divide-y divide-slate-100">
-              {docs.map((d) => (
-                <li key={d.id} className="flex items-center gap-3 py-2.5 text-sm">
-                  <FileText size={16} className="shrink-0 text-slate-400" />
-                  <span className="min-w-0 flex-1 truncate font-medium text-slate-700">{d.title}</span>
-                  <span className="text-xs text-slate-400">{fmtDate(d.createdAt)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        <PersonDocuments employeeId={id} isSelf={isSelf} canManage={can('documents.manage')} canClassified={can('documents.classified')} employeeName={fullName(emp)} />
       )}
 
       {account && <AccountModal employee={emp} onClose={() => setAccount(false)} onDone={() => { setAccount(false); load(); }} />}

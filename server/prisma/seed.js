@@ -12,7 +12,7 @@ const PERMISSIONS = [
   'attendance.self', 'attendance.read', 'attendance.approve', 'attendance.manage',
   'shifts.read', 'shifts.manage', 'shifts.self',
   'onboarding.manage', 'onboarding.self',
-  'profile.self', 'documents.read', 'documents.manage',
+  'profile.self', 'documents.read', 'documents.manage', 'documents.classified',
   'chat.use', 'chat.manage',
   'expenses.self', 'expenses.approve', 'expenses.manage',
   'recruitment.read', 'recruitment.manage',
@@ -22,7 +22,7 @@ const PERMISSIONS = [
 const SELF = ['attendance.self', 'leave.self', 'shifts.self', 'onboarding.self', 'profile.self', 'documents.read', 'expenses.self', 'chat.use', 'announcements.read'];
 const ROLES = {
   'Super Admin': PERMISSIONS,
-  'HR Admin': PERMISSIONS.filter((p) => !['roles.manage', 'users.manage', 'org.restructure'].includes(p)),
+  'HR Admin': PERMISSIONS.filter((p) => !['roles.manage', 'users.manage', 'org.restructure', 'documents.classified'].includes(p)),
   Manager: ['employees.read', 'organization.read', 'attendance.read', 'attendance.approve', 'shifts.read', 'leave.read', 'leave.approve', 'expenses.approve', 'recruitment.read', 'reports.read', ...SELF],
   Employee: SELF,
 };

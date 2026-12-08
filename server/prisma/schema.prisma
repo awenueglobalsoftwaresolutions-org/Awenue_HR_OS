@@ -421,6 +421,8 @@ model Document {
   uploadedById String?
   createdAt    DateTime  @default(now())
   deletedAt    DateTime?
+  classified   Boolean   @default(false) // restricted: only holders of documents.classified can see it
+  candidateId  String?   // resumes and other candidate files: recruitment staff only
   @@index([employeeId])
   @@index([deletedAt])
 }
@@ -532,6 +534,10 @@ model Candidate {
   phone        String?
   source       String?
   notes        String?
+  currentTitle   String?
+  experienceYears Int?
+  location     String?
+  tags         String? // comma-separated, for search and talent pools
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   applications Application[]
@@ -550,6 +556,7 @@ model Application {
   updatedAt   DateTime         @updatedAt
   events      ApplicationEvent[]
   interviews  Interview[]
+  offers      Offer[]
   @@unique([openingId, candidateId])
   @@index([stage])
 }
@@ -576,6 +583,7 @@ model Interview {
   interviewerId String          // user id of the interviewer
   feedback      String?
   result        InterviewResult @default(PENDING)
+  scores        Json?           // { technical: 1-4, communication: 1-4, problem: 1-4, ownership: 1-4 }
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
   @@index([interviewerId, scheduledAt])
@@ -625,4 +633,28 @@ model Message {
   createdAt      DateTime     @default(now())
   deletedAt      DateTime?    // deleted for everyone: body is cleared
   @@index([conversationId, createdAt])
+}
+
+enum OfferStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+}
+
+model Offer {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  offeredCtc    Int         // annual, whole rupees
+  joiningDate   DateTime?   @db.Date
+  status        OfferStatus @default(DRAFT)
+  notes         String?
+  createdById   String?
+  sentAt        DateTime?
+  decidedAt     DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  @@index([applicationId])
 }

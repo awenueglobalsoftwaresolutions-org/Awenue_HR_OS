@@ -47,3 +47,13 @@ test('expiring within 30 days', () => {
   assert.equal(expiresWithin(toDate('2026-03-01'), today), false);
   assert.equal(expiresWithin(null, today), false);
 });
+
+test('classified documents need the classified permission, even for HR and the person concerned', () => {
+  const secret = { employeeId: 'e1', deletedAt: null, classified: true };
+  const hr = { permissions: ['documents.read', 'documents.manage'] };
+  const superAdmin = { permissions: ['documents.read', 'documents.manage', 'documents.classified'] };
+  const person = { permissions: ['documents.read'] };
+  assert.equal(canView(secret, hr, 'e2'), false);
+  assert.equal(canView(secret, person, 'e1'), false);
+  assert.equal(canView(secret, superAdmin, null), true);
+});

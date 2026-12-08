@@ -55,9 +55,11 @@ export const interviewSchema = z.object({
 export const feedbackSchema = z.object({
   feedback: optText(2000),
   result: z.enum(['PENDING', 'PASS', 'FAIL']).optional(),
-}).refine((d) => d.feedback !== undefined || d.result !== undefined, 'Nothing to update');
+  scores: z.record(z.enum(['technical', 'communication', 'problem', 'ownership']), z.number().int().min(1).max(4)).optional(),
+}).refine((d) => d.feedback !== undefined || d.result !== undefined || d.scores !== undefined, 'Nothing to update');
 export const hireSchema = z.object({
-  joiningDate: dateStr,
+  joiningDate: dateStr.nullable().optional(), // defaults to the joining date on the accepted offer
+  onboardingTemplateId: refId,                 // checklist to start on joining; defaults to the only active one
   category: z.enum(CATEGORIES).default('FULL_TIME'),
   workEmail: z.string().trim().toLowerCase().email().max(150).optional(),
   phone: optText(30),
@@ -66,3 +68,25 @@ export const hireSchema = z.object({
   locationId: refId,
   managerId: refId,
 });
+
+const optTextC = (max) => z.string().trim().max(max).nullable().optional().transform((v) => (v === undefined ? undefined : v || null));
+export const candidateUpdateSchema = z.object({
+  firstName: z.string().trim().min(1).max(60).optional(),
+  lastName: z.string().trim().min(1).max(60).optional(),
+  email: z.string().trim().toLowerCase().email().max(150).optional(),
+  phone: optTextC(30),
+  source: optTextC(60),
+  notes: optTextC(1000),
+  currentTitle: optTextC(120),
+  experienceYears: z.number().int().min(0).max(60).nullable().optional(),
+  location: optTextC(120),
+  tags: optTextC(200),
+});
+export const offerSchema = z.object({
+  offeredCtc: z.number().int().min(1, 'Enter the annual amount').max(100000000),
+  joiningDate: dateStr.nullable().optional(),
+  notes: optTextC(500),
+});
+export const offerActionSchema = z.object({ action: z.enum(['send', 'accept', 'decline', 'withdraw']) });
+export const reportQuery = z.object({ from: dateStr, to: dateStr, openingId: z.string().optional() });
+export const resumeQuery = z.object({ fileName: z.string().trim().min(1, 'File name is required').max(200) });

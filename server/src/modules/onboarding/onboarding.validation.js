@@ -32,4 +32,6 @@ export const mineQuery = z.object({ scope: z.enum(['open', 'all']).default('open
 export const itemUpdateSchema = z.object({
   status: z.enum(['PENDING', 'DONE', 'SKIPPED']).optional(),
   note: optText(300),
-}).refine((d) => d.status !== undefined || d.note !== undefined, 'Nothing to update');
+  ownerUserId: z.string().min(1).nullable().optional(),   // HR only
+  dueDate: dateStr.optional(),                             // HR only
+}).refine((d) => [d.status, d.note, d.ownerUserId, d.dueDate].some((v) => v !== undefined), 'Nothing to update');
