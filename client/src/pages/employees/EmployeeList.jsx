@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Download, LayoutGrid, List, Plus, Search, Sun } from 'lucide-react';
+import { Download, LayoutGrid, List, Plus, Search, Sun, X } from 'lucide-react';
 import { api, tokenStore } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import Avatar from '../../components/ui/Avatar.jsx';
 import Pager from '../../components/ui/Pager.jsx';
 import { StatusBadge } from '../../components/ui/Badge.jsx';
-import { CATEGORIES, categoryLabel, fmtDate, fullName, inputCls } from '../../lib/constants.js';
+import { CATEGORIES, categoryLabel, fmtDate, fullName } from '../../lib/constants.js';
 
 const LIMIT = 24;
 const STATUS_TABS = [['', 'Everyone'], ['active', 'Active'], ['inactive', 'Inactive']];
@@ -30,7 +30,7 @@ function Person({ e, grid }) {
     <Link to={`/employees/${e.id}`} className={`group block rounded-xl border bg-white transition-all hover:-translate-y-0.5 hover:shadow-md ${off ? 'border-slate-200 opacity-60' : 'border-slate-200 hover:border-brand-200'} ${grid ? 'p-5' : ''}`}>
       {grid ? (
         <div className="flex flex-col items-center text-center">
-          <Avatar name={fullName(e)} seed={e.id} size="lg" />
+          <Avatar name={fullName(e)} seed={e.id} employeeId={e.id} size="lg" />
           <p className="mt-3 w-full truncate font-semibold text-slate-900 group-hover:text-brand-700">{fullName(e)}</p>
           <p className="w-full truncate text-xs text-slate-500">{title}</p>
           <div className="mt-3 flex flex-wrap justify-center gap-1.5">
@@ -71,7 +71,7 @@ export default function EmployeeList() {
   const exportParams = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div className="w-full space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="page-title">People</h1>
@@ -83,26 +83,95 @@ export default function EmployeeList() {
         </div>
       </header>
 
-      <div className="card flex flex-wrap items-center gap-3 p-3">
+      <div className="card flex flex-wrap items-center gap-2.5 p-2.5 lg:flex-nowrap">
         <div className="relative min-w-[14rem] flex-1">
-          <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
-          <input value={f.q} onChange={set('q')} placeholder="Search by name, ID or email" className={`${inputCls} pl-9`} aria-label="Search people" />
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            value={f.q}
+            onChange={set('q')}
+            placeholder="Search by name, ID or email…"
+            className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/80 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 transition-all focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15"
+            aria-label="Search people"
+          />
+          {f.q && (
+            <button
+              type="button"
+              onClick={() => setF((x) => ({ ...x, q: '' }))}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+              aria-label="Clear search"
+            >
+              <X size={13} />
+            </button>
+          )}
         </div>
-        <select value={f.departmentId} onChange={set('departmentId')} className={`${inputCls} w-auto min-w-[10rem]`} aria-label="Department">
-          <option value="">All departments</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+
+        <select
+          value={f.departmentId}
+          onChange={set('departmentId')}
+          className="h-9 shrink-0 rounded-xl border border-slate-200/90 bg-slate-50/80 px-3 text-sm text-slate-700 transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15"
+          aria-label="Department"
+        >
+          <option value="">All departments</option>
+          {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
-        <select value={f.category} onChange={set('category')} className={`${inputCls} w-auto min-w-[9rem]`} aria-label="Employment type">
-          <option value="">All types</option>{CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+
+        <select
+          value={f.category}
+          onChange={set('category')}
+          className="h-9 shrink-0 rounded-xl border border-slate-200/90 bg-slate-50/80 px-3 text-sm text-slate-700 transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15"
+          aria-label="Employment type"
+        >
+          <option value="">All types</option>
+          {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
-        <div className="flex rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Status">
+
+        <div className="inline-flex h-9 shrink-0 items-center rounded-xl bg-slate-100/90 p-1" role="tablist" aria-label="Status">
           {STATUS_TABS.map(([v, label]) => (
-            <button key={v} role="tab" aria-selected={f.status === v} onClick={() => setF((x) => ({ ...x, status: v }))}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${f.status === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>{label}</button>
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={f.status === v}
+              onClick={() => setF((x) => ({ ...x, status: v }))}
+              className={`h-7 rounded-lg px-3 text-xs font-medium transition-all ${f.status === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+            >
+              {label}
+            </button>
           ))}
         </div>
-        <div className="flex rounded-lg border border-slate-200 p-0.5" role="group" aria-label="View">
-          <button onClick={() => setView('table')} aria-pressed={view === 'table'} className={`rounded-md p-1.5 ${view === 'table' ? 'bg-slate-100 text-slate-900' : 'text-slate-400'}`} aria-label="Table view"><List size={16} /></button>
-          <button onClick={() => setView('cards')} aria-pressed={view === 'cards'} className={`rounded-md p-1.5 ${view === 'cards' ? 'bg-slate-100 text-slate-900' : 'text-slate-400'}`} aria-label="Card view"><LayoutGrid size={16} /></button>
+
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={() => setF({ q: '', departmentId: '', category: '', status: '' })}
+            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+            title="Reset all filters"
+          >
+            <X size={13} /> Clear
+          </button>
+        )}
+
+        <div className="inline-flex h-9 shrink-0 items-center rounded-xl border border-slate-200/90 bg-slate-50/80 p-1" role="group" aria-label="View">
+          <button
+            type="button"
+            onClick={() => setView('table')}
+            aria-pressed={view === 'table'}
+            className={`flex h-7 w-7 items-center justify-center rounded-lg transition-all ${view === 'table' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-400 hover:text-slate-700'}`}
+            aria-label="Table view"
+            title="Table view"
+          >
+            <List size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setView('cards')}
+            aria-pressed={view === 'cards'}
+            className={`flex h-7 w-7 items-center justify-center rounded-lg transition-all ${view === 'cards' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-400 hover:text-slate-700'}`}
+            aria-label="Card view"
+            title="Card view"
+          >
+            <LayoutGrid size={15} />
+          </button>
         </div>
       </div>
 
@@ -117,7 +186,7 @@ export default function EmployeeList() {
       )}
 
       {data && data.items.length > 0 && view === 'cards' && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
           {data.items.map((e) => <Person key={e.id} e={e} grid />)}
         </div>
       )}
@@ -133,7 +202,7 @@ export default function EmployeeList() {
                 <tr key={e.id} onClick={() => navigate(`/employees/${e.id}`)} className={`cursor-pointer border-b border-slate-100 last:border-0 ${e.onLeaveToday ? 'text-slate-400' : ''}`}>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <Avatar name={fullName(e)} seed={e.id} size="sm" className={e.onLeaveToday ? 'opacity-60' : ''} />
+                      <Avatar name={fullName(e)} seed={e.id} employeeId={e.id} size="sm" className={e.onLeaveToday ? 'opacity-60' : ''} />
                       <div className="min-w-0">
                         <p className={`truncate font-medium ${e.onLeaveToday ? 'text-slate-500' : 'text-slate-900'}`}>{fullName(e)}</p>
                         <p className="truncate text-xs text-slate-400">{e.employeeCode} · {e.workEmail}</p>

@@ -41,7 +41,7 @@ const HR_SECTIONS = [
 ];
 
 export default function TimeLeave() {
-  const { can } = useAuth();
+  const { user, can } = useAuth();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const [pending, setPending] = useState(null);
@@ -58,8 +58,9 @@ export default function TimeLeave() {
   ].filter(Boolean);
 
   const requested = params.get('tab');
-  const active = tabs.find((t) => t.id === requested)?.id ?? tabs[0]?.id;
-  const go = (id) => setParams(id === tabs[0]?.id ? {} : { tab: id }, { replace: true });
+  const defaultTab = !user?.employeeId && approver ? 'inbox' : tabs[0]?.id;
+  const active = tabs.find((t) => t.id === requested)?.id ?? defaultTab;
+  const go = (id) => setParams(id === defaultTab ? {} : { tab: id }, { replace: true });
 
   // Keep the Approvals badge in step with the inbox even when another tab is open
   useEffect(() => {
@@ -79,7 +80,7 @@ export default function TimeLeave() {
   if (!tabs.length) return <p className="text-slate-500">You do not have access to Time &amp; Leave.</p>;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="w-full space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="page-title">Time &amp; Leave</h1>

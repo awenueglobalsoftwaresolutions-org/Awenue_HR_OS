@@ -1,19 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search } from 'lucide-react';
+import { CalendarClock, ChevronLeft, ChevronRight, Pencil, Plus, Search, X } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { StatusBadge } from '../../components/ui/Badge.jsx';
-import { fmtDate, fullName, inputCls } from '../../lib/constants.js';
+import Avatar from '../../components/ui/Avatar.jsx';
+import { fullName, inputCls } from '../../lib/constants.js';
 import { todayISO } from '../../lib/dates.js';
 import Pager from '../../components/ui/Pager.jsx';
+import UnlinkedEmployeeNotice from '../../components/common/UnlinkedEmployeeNotice.jsx';
 
 const today = todayISO;
 const addDays = (s, n) => { const d = new Date(`${s}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const dayLabel = (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const cellText = (c) => (c == null ? '—' : c.off ? 'Off' : c.shift.code);
-const cellClass = (c) => (c == null ? 'text-slate-300' : c.off ? 'bg-slate-50 text-slate-400' : 'bg-brand-50 font-medium text-brand-700');
+const cellBadge = (c) => (
+  c == null
+    ? 'text-slate-300'
+    : c.off
+      ? 'inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500'
+      : 'inline-block rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 ring-1 ring-inset ring-brand-200/70'
+);
 const shiftLabel = (s) => `${s.name} (${s.startTime}–${s.endTime})`;
 
 function ShiftsPanel({ canManage }) {
@@ -47,13 +55,13 @@ function ShiftsPanel({ canManage }) {
             {items?.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">No shifts yet.</td></tr>}
             {items?.map((s) => (
               <tr key={s.id} className="border-b border-slate-100 last:border-0">
-                <td className="px-4 py-3 font-medium">{s.name}</td>
-                <td className="px-4 py-3 text-slate-500">{s.code}</td>
-                <td className="px-4 py-3 tabular-nums">{s.startTime} – {s.endTime}</td>
-                <td className="px-4 py-3">{s.breakMinutes} min</td>
-                <td className="px-4 py-3">{s.graceMinutes} min</td>
+                <td className="px-4 py-3 font-medium text-slate-900">{s.name}</td>
+                <td className="px-4 py-3"><span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-medium text-slate-700">{s.code}</span></td>
+                <td className="px-4 py-3 tabular-nums text-slate-700">{s.startTime} – {s.endTime}</td>
+                <td className="px-4 py-3 tabular-nums text-slate-600">{s.breakMinutes} min</td>
+                <td className="px-4 py-3 tabular-nums text-slate-600">{s.graceMinutes} min</td>
                 <td className="px-4 py-3"><StatusBadge active={s.isActive} /></td>
-                <td className="px-4 py-3 text-right">{canManage && <button onClick={() => open(s)} className="rounded p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Edit"><Pencil size={15} /></button>}</td>
+                <td className="px-4 py-3 text-right">{canManage && <button onClick={() => open(s)} className="icon-btn h-8 w-8" aria-label="Edit"><Pencil size={15} /></button>}</td>
               </tr>
             ))}
           </tbody>
@@ -149,47 +157,78 @@ function RosterPanel() {
 
   const chosen = data?.items.filter((i) => picked[i.employee.id]) ?? [];
   const pages = data ? Math.max(1, Math.ceil(data.total / 15)) : 1;
+  const todayStr = today();
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <button onClick={() => setFrom(addDays(from, -span))} className="rounded-lg border border-slate-200 p-1.5 hover:bg-slate-50" aria-label="Previous"><ChevronLeft size={16} /></button>
-        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={`${inputCls} w-44`} />
-        <button onClick={() => setFrom(addDays(from, span))} className="rounded-lg border border-slate-200 p-1.5 hover:bg-slate-50" aria-label="Next"><ChevronRight size={16} /></button>
-        <select value={span} onChange={(e) => setSpan(Number(e.target.value))} className={`${inputCls} w-28`}>
-          {[7, 14, 28].map((n) => <option key={n} value={n}>{n} days</option>)}
-        </select>
-        <select value={dept} onChange={(e) => setDept(e.target.value)} className={`${inputCls} w-48`}>
+      <div className="card flex flex-wrap items-center gap-2.5 p-2.5 xl:flex-nowrap">
+        <div className="inline-flex h-9 shrink-0 items-center gap-0.5 rounded-xl border border-slate-200/90 bg-slate-50/80 p-0.5">
+          <button type="button" onClick={() => setFrom(addDays(from, -span))} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white hover:text-slate-900 hover:shadow-sm" aria-label="Previous"><ChevronLeft size={15} /></button>
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-7 bg-transparent px-1.5 text-xs font-medium text-slate-700 focus:outline-none" aria-label="Start date" />
+          <button type="button" onClick={() => setFrom(addDays(from, span))} className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white hover:text-slate-900 hover:shadow-sm" aria-label="Next"><ChevronRight size={15} /></button>
+          <button type="button" onClick={() => setFrom(todayStr)} className="h-7 rounded-lg px-2 text-xs font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900 hover:shadow-sm">Today</button>
+        </div>
+
+        <div className="inline-flex h-9 shrink-0 items-center rounded-xl bg-slate-100/90 p-1" role="group" aria-label="Date range">
+          {[7, 14, 28].map((n) => (
+            <button key={n} type="button" onClick={() => setSpan(n)} className={`h-7 rounded-lg px-2.5 text-xs font-medium transition-all ${span === n ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+              {n}d
+            </button>
+          ))}
+        </div>
+
+        <select value={dept} onChange={(e) => setDept(e.target.value)} className="h-9 shrink-0 rounded-xl border border-slate-200/90 bg-slate-50/80 px-3 text-sm text-slate-700 transition-all hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15" aria-label="Department">
           <option value="">All departments</option>
           {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
-        <div className="relative">
-          <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search employee…" className={`${inputCls} w-56 pl-9`} />
+
+        <div className="relative min-w-[12rem] flex-1">
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search employee by name or ID…" className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/80 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 transition-all focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15" aria-label="Search employee" />
+          {q && (
+            <button type="button" onClick={() => setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700" aria-label="Clear search">
+              <X size={13} />
+            </button>
+          )}
         </div>
-        <button disabled={!chosen.length} onClick={() => setAssign(true)} className="btn btn-primary ml-auto">
-          Assign {chosen.length ? `(${chosen.length})` : ''}
+
+        <button type="button" disabled={!chosen.length} onClick={() => setAssign(true)} className="btn btn-primary btn-sm h-9 shrink-0 rounded-xl px-4">
+          <CalendarClock size={14} /> Assign {chosen.length ? `(${chosen.length})` : ''}
         </button>
       </div>
 
       <div className="table-card">
         <table className="w-full whitespace-nowrap text-left text-xs">
-          <thead className="border-b border-slate-200 bg-slate-50 uppercase text-slate-500">
+          <thead className="border-b border-slate-200 bg-slate-50/90 uppercase tracking-wider text-slate-500">
             <tr>
-              <th className="w-8 px-3 py-2.5" />
-              <th className="sticky left-0 bg-slate-50 px-3 py-2.5 font-medium">Employee</th>
-              {data?.dates.map((d) => <th key={d} className="px-2 py-2.5 font-medium">{dayLabel(d)}</th>)}
+              <th className="w-8 px-3 py-3" />
+              <th className="sticky left-0 z-10 bg-slate-50/95 px-3 py-3 font-semibold">Employee</th>
+              {data?.dates.map((d) => (
+                <th key={d} className={`px-2 py-3 text-center font-semibold ${d === todayStr ? 'bg-brand-50/80 text-brand-700' : ''}`}>
+                  {dayLabel(d)}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {!data && <tr><td className="px-4 py-8 text-center text-slate-400 loading-cell">Loading…</td></tr>}
-            {data?.items.length === 0 && <tr><td className="px-4 py-8 text-center text-slate-400">No employees found.</td></tr>}
+            {!data && <tr><td colSpan={16} className="px-4 py-10 text-center text-slate-400 loading-cell">Loading…</td></tr>}
+            {data?.items.length === 0 && <tr><td colSpan={16} className="px-4 py-10 text-center text-slate-400">No employees found.</td></tr>}
             {data?.items.map((i) => (
               <tr key={i.employee.id} className="border-b border-slate-100 last:border-0">
-                <td className="px-3 py-2"><input type="checkbox" checked={!!picked[i.employee.id]} onChange={(e) => setPicked({ ...picked, [i.employee.id]: e.target.checked ? i : undefined })} /></td>
-                <td className="sticky left-0 bg-white px-3 py-2"><p className="text-sm font-medium">{fullName(i.employee)}</p><p className="text-slate-400">{i.employee.employeeCode}</p></td>
+                <td className="px-3 py-2.5"><input type="checkbox" checked={!!picked[i.employee.id]} onChange={(e) => setPicked({ ...picked, [i.employee.id]: e.target.checked ? i : undefined })} /></td>
+                <td className="sticky left-0 z-10 bg-white px-3 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <Avatar name={fullName(i.employee)} seed={i.employee.id} employeeId={i.employee.id} size="sm" className="h-7 w-7" />
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">{fullName(i.employee)}</p>
+                      <p className="text-[11px] text-slate-400">{i.employee.employeeCode}</p>
+                    </div>
+                  </div>
+                </td>
                 {data.dates.map((d) => (
-                  <td key={d} className={`px-2 py-2 text-center ${cellClass(i.days[d])}`}>{cellText(i.days[d])}</td>
+                  <td key={d} className={`px-2 py-2.5 text-center ${d === todayStr ? 'bg-brand-50/30' : ''}`}>
+                    <span className={cellBadge(i.days[d])}>{cellText(i.days[d])}</span>
+                  </td>
                 ))}
               </tr>
             ))}
@@ -207,23 +246,29 @@ function RosterPanel() {
 }
 
 function MySchedule() {
+  const { user } = useAuth();
   const toast = useToast();
   const [from] = useState(today());
   const to = addDays(from, 13);
   const [data, setData] = useState(null);
-  useEffect(() => { api(`/schedule/my?from=${from}&to=${to}`).then(setData).catch((e) => toast.error(e.message)); }, [from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const linked = !!user?.employeeId;
+  useEffect(() => { if (linked) api(`/schedule/my?from=${from}&to=${to}`).then(setData).catch((e) => toast.error(e.message)); }, [from, to, linked]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!linked) return <UnlinkedEmployeeNotice feature="your shift schedule" />;
   if (!data) return <p className="loading">Loading…</p>;
   const byDate = Object.fromEntries(data.days.map((d) => [d.date, d]));
   const dates = Array.from({ length: 14 }, (_, i) => addDays(from, i));
   return (
-    <div className="max-w-2xl overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <ul>
+    <div className="card w-full overflow-hidden">
+      <ul className="divide-y divide-slate-100">
         {dates.map((d) => {
           const e = byDate[d];
           return (
-            <li key={d} className={`flex justify-between border-b border-slate-100 px-4 py-3 text-sm last:border-0 ${d === from ? 'bg-brand-50/50' : ''}`}>
-              <span className="font-medium">{dayLabel(d)}{d === from && <span className="ml-2 text-xs text-brand-700">today</span>}</span>
-              <span className={e?.off ? 'text-slate-400' : e ? 'text-slate-700' : 'text-slate-300'}>
+            <li key={d} className={`flex items-center justify-between px-5 py-3 text-sm ${d === from ? 'bg-brand-50/50' : ''}`}>
+              <span className="font-medium text-slate-800">
+                {dayLabel(d)}
+                {d === from && <span className="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-semibold text-brand-700">Today</span>}
+              </span>
+              <span className={e?.off ? 'rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500' : e ? 'rounded-md bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700' : 'text-xs text-slate-300'}>
                 {e ? (e.off ? 'Week off' : `${e.shift.name} · ${e.shift.startTime}–${e.shift.endTime}`) : 'Not scheduled'}
               </span>
             </li>
@@ -241,9 +286,12 @@ export default function Shifts() {
   const [tab, setTab] = useState(tabs[0]);
   if (!tabs.length) return <p className="text-slate-500">You do not have access to this module.</p>;
   return (
-    <div className="space-y-6">
-      <h1 className="page-title">Shift &amp; Schedule</h1>
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+    <div className="w-full space-y-5">
+      <header>
+        <h1 className="page-title">Shift &amp; Schedule</h1>
+        <p className="page-subtitle">Manage shift patterns, team rosters, and your upcoming schedule.</p>
+      </header>
+      <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist">
         {tabs.map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`tab ${tab === t ? 'tab-active' : ''}`}>{t}</button>

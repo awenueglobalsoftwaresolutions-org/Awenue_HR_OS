@@ -350,7 +350,7 @@ export default function Recruitment() {
   const pipeline = openings.reduce((s, o) => s + Object.entries(o.pipeline).filter(([k]) => !CLOSED.includes(k) && k !== 'HIRED').reduce((n, [, v]) => n + v, 0), 0);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div className="w-full space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div><h1 className="page-title">Recruitment</h1><p className="page-subtitle">{open} open position{open === 1 ? '' : 's'} · {pipeline} candidate{pipeline === 1 ? '' : 's'} in progress</p></div>
       </header>

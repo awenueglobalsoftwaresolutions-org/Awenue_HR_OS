@@ -22,4 +22,20 @@ export const uploadQuery = z.object({
   employeeId: emptyToNull,
   expiresOn: dateStr.optional(),
   classified: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
+  folderId: emptyToNull,
 });
+
+const space = z.enum(['COMPANY', 'EMPLOYEE', 'CLASSIFIED']);
+const folderName = z.string().trim().min(1, 'Folder name is required').max(80)
+  .refine((v) => !/[\\/]/.test(v), 'Folder names cannot contain / or \\');
+export const browseQuery = z.object({ space, employeeId: emptyToNull, folderId: emptyToNull });
+export const foldersQuery = z.object({ space, employeeId: emptyToNull });
+export const folderCreate = z.object({ name: folderName, space, employeeId: emptyToNull, parentId: emptyToNull });
+export const folderUpdate = z.object({
+  name: folderName.optional(),
+  parentId: z.string().min(1).nullable().optional(),
+}).refine((d) => d.name !== undefined || d.parentId !== undefined, 'Nothing to change');
+export const documentUpdate = z.object({
+  title: z.string().trim().min(1, 'Title is required').max(150).optional(),
+  folderId: z.string().min(1).nullable().optional(),
+}).refine((d) => d.title !== undefined || d.folderId !== undefined, 'Nothing to change');

@@ -42,7 +42,7 @@ export default function Leave() {
   return (
     <div className="space-y-6">
       <h1 className="page-title">Leave Management</h1>
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist">
         {tabs.map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`tab ${tab === t ? 'tab-active' : ''}`}>{t}</button>

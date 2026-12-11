@@ -170,7 +170,7 @@ function PlanModal({ planId, onClose, onChanged }) {
       {!plan ? <p className="loading">Loading…</p> : (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <Avatar name={fullName(plan.employee)} seed={plan.employee.id} size="md" />
+            <Avatar name={fullName(plan.employee)} seed={plan.employee.id} employeeId={plan.employee.id} size="md" />
             <div className="min-w-0 flex-1">
               <p className="font-medium text-slate-900">{plan.employee.employeeCode} · {plan.template.name}</p>
               <p className="text-xs text-slate-500">Joins {shortDate(plan.employee.joiningDate)}{plan.employee.manager && ` · reports to ${fullName(plan.employee.manager)}`}</p>
@@ -280,7 +280,7 @@ function PlansPanel() {
               const until = daysUntil(p.employee.joiningDate);
               return (
                 <tr key={p.id} onClick={() => setOpen(p.id)} className="cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50/70">
-                  <td className="px-4 py-3"><div className="flex items-center gap-3"><Avatar name={fullName(p.employee)} seed={p.employee.id} size="sm" /><div><p className="font-medium text-slate-900">{fullName(p.employee)}</p><p className="text-xs text-slate-400">{p.employee.employeeCode}</p></div></div></td>
+                  <td className="px-4 py-3"><div className="flex items-center gap-3"><Avatar name={fullName(p.employee)} seed={p.employee.id} employeeId={p.employee.id} size="sm" /><div><p className="font-medium text-slate-900">{fullName(p.employee)}</p><p className="text-xs text-slate-400">{p.employee.employeeCode}</p></div></div></td>
                   <td className="px-4 py-3 text-slate-600">{p.template.name}</td>
                   <td className="px-4 py-3"><p className="tabular-nums text-slate-700">{shortDate(p.employee.joiningDate)}</p><p className="text-xs text-slate-400">{p.status === 'IN_PROGRESS' ? (until > 0 ? `in ${until} days` : until === 0 ? 'today' : 'joined') : ''}</p></td>
                   <td className="px-4 py-3"><div className="flex min-w-[8rem] items-center gap-2"><Progress percent={p.progress.percent} className="flex-1" /><span className="w-9 text-right text-xs tabular-nums text-slate-500">{p.progress.percent}%</span></div></td>
@@ -498,7 +498,7 @@ export default function Onboarding() {
   const current = tabs.includes(tab) ? tab : tabs[0];
   const sub = { Plans: 'Every new joiner, where they are, and what is overdue.', Templates: 'Reusable checklists for each kind of joiner.', 'My onboarding': 'Your checklist for joining.', 'My tasks': 'What you need to do for others.' }[current];
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div className="w-full space-y-5">
       <header><h1 className="page-title">Onboarding</h1><p className="page-subtitle">{sub}</p></header>
       <nav className="flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist" aria-label="Onboarding sections">
         {tabs.map((t) => <button key={t} role="tab" aria-selected={current === t} onClick={() => setTab(t)} className={`tab ${current === t ? 'tab-active' : ''}`}>{t}</button>)}

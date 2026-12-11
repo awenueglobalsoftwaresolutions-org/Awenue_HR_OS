@@ -15,10 +15,10 @@ function toItem(kind, r, me) {
   const emp = r.employee;
   const own = emp.userId === me;
   if (kind === 'leave') {
-    return { key: `leave-${r.id}`, id: r.id, kind, who: fullName(emp), code: emp.employeeCode, own,
+    return { key: `leave-${r.id}`, id: r.id, kind, who: fullName(emp), code: emp.employeeCode, employeeId: emp.id, own,
       title: r.leaveType.name, when: span(r.startDate, r.endDate), detail: `${r.days} day${r.days === 1 ? '' : 's'}${r.halfDay ? ' · half day' : ''}`, reason: r.reason, at: r.createdAt };
   }
-  return { key: `corr-${r.id}`, id: r.id, kind, who: fullName(emp), code: emp.employeeCode, own,
+  return { key: `corr-${r.id}`, id: r.id, kind, who: fullName(emp), code: emp.employeeCode, employeeId: emp.id, own,
     title: 'Attendance correction', when: fmtDate(r.date), detail: `In ${hm(r.requestedCheckIn)} · Out ${hm(r.requestedCheckOut)}`, reason: r.reason, at: r.createdAt };
 }
 
@@ -115,7 +115,7 @@ export default function ApprovalsInbox({ onCount }) {
             {visible.map((i) => (
               <li key={i.key} className={`card flex flex-wrap items-center gap-4 p-4 transition-colors ${picked.has(i.key) ? 'border-brand-300 bg-brand-50/40' : ''}`}>
                 <input type="checkbox" aria-label={`Select ${i.who}`} disabled={i.own} checked={picked.has(i.key)} onChange={() => toggle(i.key)} className="shrink-0" />
-                <Avatar name={i.who} seed={i.code} size="md" />
+                <Avatar name={i.who} seed={i.code} employeeId={i.employeeId} size="md" />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-medium text-slate-900">{i.who}
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${i.kind === 'leave' ? 'bg-sky-50 text-sky-700' : 'bg-amber-50 text-amber-700'}`}>{i.kind === 'leave' ? <><CalendarDays size={10} className="mr-1 inline" />Leave</> : <><Clock size={10} className="mr-1 inline" />Attendance</>}</span>

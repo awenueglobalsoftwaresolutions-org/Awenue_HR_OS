@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { CalendarDays, ChevronDown, ChevronRight, KeyRound, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Receipt, Megaphone, UserPlus, FileText, Briefcase } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronRight, KeyRound, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Receipt, Megaphone, UserCircle, UserPlus, FileText, Briefcase } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { setCompanyTimezone } from '../lib/dates.js';
@@ -8,6 +8,7 @@ import { MODULES, canOpen } from '../config/modules.js';
 import ChangePasswordModal from '../components/ChangePasswordModal.jsx';
 import NotificationBell from '../components/NotificationBell.jsx';
 import GlobalSearch from '../components/GlobalSearch.jsx';
+import Avatar from '../components/ui/Avatar.jsx';
 import ErrorBoundary from '../components/ui/ErrorBoundary.jsx';
 
 // Sidebar sections. A module not listed here appears under "More" so nothing is ever hidden.
@@ -19,15 +20,14 @@ const SECTIONS = [
   ['Communication', ['announcements']],
   ['Administration', ['access', 'settings', 'audit']],
 ];
-const initialsOf = (email = '?') => email.split('@')[0].split(/[._-]/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?';
 const readCollapsed = () => { try { return localStorage.getItem('awenue_sidebar') === 'collapsed'; } catch { return false; } };
 
 function NavItem({ to, end, icon: Icon, label, badge, collapsed }) {
   return (
-    <NavLink to={to} end={end} title={label} className={({ isActive }) => `relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${isActive ? 'bg-brand-50 font-medium text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+    <NavLink to={to} end={end} title={label} className={({ isActive }) => `relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all ${collapsed ? 'lg:justify-center lg:gap-0 lg:px-0' : ''} ${isActive ? 'bg-brand-50/90 font-medium text-brand-700 shadow-[inset_0_0_0_1px_rgba(27,46,30,0.08)]' : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'}`}>
       {({ isActive }) => (
         <>
-          {isActive && <span className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-brand-600" aria-hidden="true" />}
+          {isActive && <span className={`absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand-600 ${collapsed ? 'lg:hidden' : ''}`} aria-hidden="true" />}
           {Icon && <Icon size={18} className="shrink-0" />}
           <span className={`min-w-0 flex-1 truncate ${collapsed ? 'lg:hidden' : ''}`}>{label}</span>
           {badge}
@@ -65,6 +65,7 @@ function QuickAdd({ can, onClose }) {
 export default function AppLayout() {
   const { user, logout, can } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [roadmapOpen, setRoadmapOpen] = useState(false);
@@ -77,7 +78,7 @@ export default function AppLayout() {
   const main = useRef(null);
 
   useEffect(() => {
-    api('/settings').then((s) => { setCompany({ name: s.company.name, tz: s.general.timezone }); setCompanyTimezone(s.general.timezone); }).catch(() => {});
+    api('/settings').then((s) => { setCompany({ name: s.company.name, tz: s.general.timezone }); setCompanyTimezone(s.general.timezone); }).catch(() => { });
     const onUpdate = (e) => setCompany((c) => ({ ...c, name: e.detail }));
     window.addEventListener('company-updated', onUpdate);
     return () => window.removeEventListener('company-updated', onUpdate);
@@ -85,7 +86,7 @@ export default function AppLayout() {
 
   useEffect(() => {
     if (!can('chat.use')) return undefined;
-    const poll = () => { if (!document.hidden) api('/chat/unread').then((d) => setChatUnread(d.messages)).catch(() => {}); };
+    const poll = () => { if (!document.hidden) api('/chat/unread').then((d) => setChatUnread(d.messages)).catch(() => { }); };
     poll();
     const t = setInterval(poll, 15000);
     return () => clearInterval(t);
@@ -114,7 +115,7 @@ export default function AppLayout() {
   const roadmap = MODULES.filter((m) => m.status !== 'available');
 
   // Breadcrumb: the module whose path matches the current screen
-  const current = [{ key: 'dashboard', name: 'Dashboard', path: '/' }, ...MODULES]
+  const current = [{ key: 'dashboard', name: 'Dashboard', path: '/' }, { key: 'profile', name: 'My Profile', path: '/profile' }, ...MODULES]
     .filter((m) => m.path === location.pathname || (m.path && m.path !== '/' && location.pathname.startsWith(m.path)))
     .sort((a, b) => (b.path?.length ?? 0) - (a.path?.length ?? 0))[0];
   const todayLabel = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: company.tz });
@@ -123,25 +124,25 @@ export default function AppLayout() {
     <div className="flex h-dvh overflow-hidden bg-slate-50">
       {mobileOpen && <div className="fixed inset-0 z-30 bg-slate-900/40 animate-fade-in lg:hidden" onClick={() => setMobileOpen(false)} aria-hidden="true" />}
 
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-slate-200 bg-white transition-all duration-200 lg:static lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} ${collapsed ? 'lg:w-[76px]' : 'lg:w-[260px]'}`}>
-        <div className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 px-4">
-          <img src="/brand/awenue-mark.png" alt="" aria-hidden="true" className="h-9 w-9 shrink-0 object-contain" />
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-slate-200/80 bg-white transition-all duration-200 lg:static lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} ${collapsed ? 'lg:w-[76px]' : 'lg:w-[260px]'}`}>
+        <div className={`flex h-12 shrink-0 items-center gap-3 border-b border-slate-200/70 px-4 ${collapsed ? 'lg:justify-center lg:gap-1 lg:px-2' : ''}`}>
+          <img src="/brand/awenue-mark.png" alt="" aria-hidden="true" className={`shrink-0 rounded-xl object-contain ${collapsed ? 'h-7 w-7' : 'h-9 w-9'}`} />
           <div className={`min-w-0 flex-1 leading-tight ${collapsed ? 'lg:hidden' : ''}`}>
-            <p className="truncate text-sm font-semibold text-slate-900">Awenue HR OS</p>
-            <p className="flex items-center gap-1.5 truncate text-xs text-slate-500"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />{company.name || 'Your company'}</p>
+            <p className="truncate text-sm font-semibold tracking-tight text-slate-900">Awenue HR OS</p>
+            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />{company.name || 'Your company'}</p>
           </div>
-          <button onClick={toggleCollapsed} className="icon-btn hidden h-8 w-8 shrink-0 lg:inline-flex" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          <button onClick={toggleCollapsed} className={`icon-btn hidden shrink-0 lg:inline-flex ${collapsed ? 'h-7 w-7' : 'h-8 w-8'}`} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+            {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={16} />}
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Main">
+        <nav className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4" aria-label="Main">
           <div className="space-y-0.5 pt-3">
             <NavItem to="/" end icon={LayoutDashboard} label="Dashboard" collapsed={collapsed} />
           </div>
           {sections.map(([title, items]) => (
             <div key={title}>
-              <p className={`px-3 pb-1.5 pt-5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 ${collapsed ? 'lg:hidden' : ''}`}>{title}</p>
+              <p className={`px-3 pb-1.5 pt-5 text-[10.5px] font-semibold uppercase tracking-widest text-slate-400/90 ${collapsed ? 'lg:hidden' : ''}`}>{title}</p>
               {collapsed && <div className="mx-3 my-3 hidden border-t border-slate-100 lg:block" />}
               <div className="space-y-0.5">
                 {items.map((m) => (
@@ -167,50 +168,62 @@ export default function AppLayout() {
           )}
         </nav>
 
-        <div className="shrink-0 border-t border-slate-200 p-3">
-          <div className={`flex items-center gap-3 rounded-lg p-2 ${collapsed ? 'lg:justify-center' : ''}`}>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">{initialsOf(user.email)}</span>
-            <div className={`min-w-0 flex-1 leading-tight ${collapsed ? 'lg:hidden' : ''}`}><p className="truncate text-sm font-medium text-slate-900">{user.email}</p><p className="truncate text-xs text-slate-500">{user.role}</p></div>
-            {can('settings.manage') && <NavLink to="/settings" className={`icon-btn h-8 w-8 ${collapsed ? 'lg:hidden' : ''}`} aria-label="Company settings"><Settings size={16} /></NavLink>}
+        <div className="shrink-0 border-t border-slate-200/70 p-3">
+          <div className={`flex items-center gap-2 rounded-xl border border-slate-200/70 bg-slate-50/70 p-1.5 ${collapsed ? 'lg:justify-center lg:border-transparent lg:bg-transparent lg:p-0' : ''}`}>
+            <NavLink to="/profile" title="My profile" className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-white ${collapsed ? 'lg:flex-none lg:justify-center' : ''}`}>
+              <Avatar name={user.name || user.email} seed={user.id} employeeId={user.employeeId} size="sm" className="h-8 w-8" />
+              <div className={`min-w-0 flex-1 leading-tight ${collapsed ? 'lg:hidden' : ''}`}>
+                <p className="truncate text-sm font-medium text-slate-900">{user.name || user.email}</p>
+                <p className="truncate text-[11px] text-slate-500">{user.role}</p>
+              </div>
+            </NavLink>
+            {can('settings.manage') && <NavLink to="/settings" className={`icon-btn h-8 w-8 shrink-0 hover:bg-white ${collapsed ? 'lg:hidden' : ''}`} aria-label="Company settings" title="Company settings"><Settings size={15} /></NavLink>}
           </div>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-3 sm:px-5">
-          <button onClick={() => setMobileOpen(true)} className="icon-btn lg:hidden" aria-label="Open menu"><Menu size={20} /></button>
-          <nav className="hidden min-w-0 items-center gap-1.5 text-sm text-slate-500 md:flex" aria-label="Breadcrumb">
-            <span>Workspace</span><ChevronRight size={14} className="shrink-0 text-slate-300" /><span className="truncate font-medium text-slate-900">{current?.name ?? 'Workspace'}</span>
+        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2.5 border-b border-slate-200/70 bg-white/90 px-3 backdrop-blur-md sm:px-5">
+          <button onClick={() => setMobileOpen(true)} className="icon-btn h-8 w-8 lg:hidden" aria-label="Open menu"><Menu size={18} /></button>
+          <nav className="hidden min-w-0 items-center gap-1.5 text-sm md:flex" aria-label="Breadcrumb">
+            <span className="text-xs font-medium text-slate-400">Workspace</span>
+            <ChevronRight size={13} className="shrink-0 text-slate-300" />
+            <span className="inline-flex h-8 items-center truncate rounded-lg bg-slate-100/80 px-2.5 text-xs font-semibold text-slate-800">{current?.name ?? 'Workspace'}</span>
           </nav>
 
-          <button onClick={() => setSearchOpen(true)} className="ml-auto flex h-10 w-full max-w-md items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-400 transition-colors hover:border-slate-300 hover:bg-white md:ml-4" aria-label="Search">
-            <Search size={16} /><span className="flex-1 truncate text-left">Search modules and people…</span>
-            <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-400 sm:block">Ctrl K</kbd>
+          <button onClick={() => setSearchOpen(true)} className="flex h-8 min-w-0 flex-1 max-w-sm items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-100/60 px-2.5 text-sm text-slate-400 transition-all hover:border-slate-300 hover:bg-white hover:shadow-sm md:ml-3" aria-label="Search">
+            <Search size={14} className="shrink-0 text-slate-400" /><span className="flex-1 truncate text-left text-xs">Search modules and people…</span>
+            <kbd className="hidden rounded border border-slate-200/80 bg-white px-1.5 py-0.5 text-[10px] font-medium leading-none text-slate-400 sm:block">Ctrl K</kbd>
           </button>
-          <span className="flex-1" />
+          <span className="hidden flex-1 md:block" />
 
-          <span className="hidden items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 xl:flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /><CalendarDays size={14} className="text-slate-400" />{todayLabel}
+          <span className="hidden h-8 items-center gap-2 rounded-lg border border-slate-200/70 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-600 xl:inline-flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /><CalendarDays size={13} className="text-slate-400" />{todayLabel}
           </span>
 
           <div className="relative">
-            <button onClick={() => setAddOpen((o) => !o)} className="btn btn-primary btn-sm h-9 px-4" aria-haspopup="menu" aria-expanded={addOpen}><Plus size={15} /> Quick add</button>
+            <button onClick={() => setAddOpen((o) => !o)} className="btn btn-primary btn-sm h-8 rounded-lg px-3 shadow-sm" aria-haspopup="menu" aria-expanded={addOpen} aria-label="Quick add"><Plus size={14} /> <span className="hidden sm:inline">Quick add</span></button>
             {addOpen && <QuickAdd can={can} onClose={() => setAddOpen(false)} />}
           </div>
 
           <NotificationBell />
 
           <div className="relative">
-            <button onClick={() => setMenuOpen((o) => !o)} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white py-1 pl-1 pr-2.5 hover:bg-slate-50" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="Account menu">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">{initialsOf(user.email)}</span>
-              <span className="hidden text-left leading-tight md:block"><span className="block max-w-[10rem] truncate text-sm font-medium">{user.email}</span><span className="block text-xs text-slate-500">{user.role}</span></span>
-              <ChevronDown size={14} className="hidden text-slate-400 md:block" />
+            <button onClick={() => setMenuOpen((o) => !o)} className="flex h-8 items-center gap-2 rounded-lg border border-slate-200/80 bg-white pl-1 pr-2.5 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="Account menu">
+              <Avatar name={user.name || user.email} seed={user.id} employeeId={user.employeeId} size="sm" className="h-6 w-6 text-[10px]" />
+              <span className="hidden text-left leading-none md:block"><span className="block max-w-[9rem] truncate text-xs font-semibold text-slate-800">{user.name || user.email}</span></span>
+              <ChevronDown size={13} className="hidden text-slate-400 md:block" />
             </button>
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setMenuOpen(false)} aria-hidden="true" />
                 <div role="menu" className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl animate-pop-in">
-                  <div className="border-b border-slate-100 px-4 py-3"><p className="truncate text-sm font-medium">{user.email}</p><p className="text-xs text-slate-500">{user.role}</p></div>
+                  <div className="border-b border-slate-100 px-4 py-3">
+                    {user.name && <p className="truncate text-sm font-medium text-slate-900">{user.name}</p>}
+                    <p className="truncate text-xs text-slate-500">{user.email}</p>
+                    <p className="mt-0.5 text-[11px] font-medium text-brand-700">{user.role}</p>
+                  </div>
+                  <button role="menuitem" onClick={() => { setMenuOpen(false); navigate('/profile'); }} className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"><UserCircle size={16} /> My profile</button>
                   <button role="menuitem" onClick={() => { setMenuOpen(false); setPwOpen(true); }} className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"><KeyRound size={16} /> Change password</button>
                   <button role="menuitem" onClick={logout} className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"><LogOut size={16} /> Sign out</button>
                 </div>
@@ -219,7 +232,7 @@ export default function AppLayout() {
           </div>
         </header>
 
-        <main ref={main} className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+        <main ref={main} className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
           <ErrorBoundary key={location.pathname}><Outlet /></ErrorBoundary>
         </main>
       </div>

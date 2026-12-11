@@ -1,4 +1,7 @@
 import bcrypt from 'bcryptjs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { prisma } from '../../config/db.js';
 import { HttpError } from '../../middleware/error.js';
 import { audit } from '../../shared/audit/audit.service.js';
@@ -20,8 +23,10 @@ const include = {
 
 // Confidential fields are only returned to people who can edit employees, or to the employee themselves.
 export function present(emp, user) {
-  if ((emp.userId && emp.userId === user.id) || user.permissions.includes('employees.update')) return emp;
-  const copy = { ...emp };
+  const { photoKey, photoMime, photoUpdatedAt, ...base } = emp;
+  const out = { ...base, hasPhoto: !!photoKey, photoVersion: photoUpdatedAt ? new Date(photoUpdatedAt).getTime() : null };
+  if ((emp.userId && emp.userId === user.id) || user.permissions.includes('employees.update')) return out;
+  const copy = { ...out };
   for (const k of SENSITIVE) delete copy[k];
   return copy;
 }
@@ -168,3 +173,56 @@ export async function createAccount(id, { roleId, password }, user, ip) {
 }
 
 export const listRoles = () => prisma.role.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } });
+
+// ---------- Profile photo: JPEG, PNG or WebP, up to 2 MB, kept outside the public folder
+const PHOTO_DIR = process.env.PHOTO_DIR ? path.resolve(process.env.PHOTO_DIR) : path.resolve(process.cwd(), 'storage', 'photos');
+const PHOTO_MAX = 2 * 1024 * 1024;
+const PHOTO_TYPES = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+function photoExt(buf) {
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return '.jpg';
+  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return '.png';
+  if (buf.length > 12 && buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return '.webp';
+  return null;
+}
+async function canEditPerson(id, user) {
+  if (user.permissions.includes('employees.update')) return;
+  const mine = await prisma.employee.findFirst({ where: { userId: user.id, deletedAt: null }, select: { id: true } });
+  if (mine?.id !== id) throw new HttpError(403, 'You can only change your own photo');
+}
+
+export async function setPhoto(id, buffer, user, ip) {
+  await canEditPerson(id, user);
+  if (!Buffer.isBuffer(buffer) || !buffer.length) throw new HttpError(400, 'Choose a photo to upload');
+  if (buffer.length > PHOTO_MAX) throw new HttpError(413, 'Photo is too large (maximum 2 MB)');
+  const ext = photoExt(buffer);
+  if (!ext) throw new HttpError(400, 'Use a JPEG, PNG or WebP image');
+  const emp = await prisma.employee.findFirst({ where: { id, deletedAt: null }, select: { id: true, photoKey: true } });
+  if (!emp) throw new HttpError(404, 'Employee not found');
+  const key = `${randomUUID()}${ext}`;
+  await fs.mkdir(PHOTO_DIR, { recursive: true });
+  await fs.writeFile(path.join(PHOTO_DIR, key), buffer, { flag: 'wx' });
+  await prisma.employee.update({ where: { id }, data: { photoKey: key, photoMime: PHOTO_TYPES[ext], photoUpdatedAt: new Date() } });
+  if (emp.photoKey) await fs.rm(path.join(PHOTO_DIR, emp.photoKey), { force: true });
+  await audit({ actorId: user.id, action: 'EMPLOYEE_PHOTO_UPDATE', entity: 'Employee', entityId: id, ip });
+  return { hasPhoto: true };
+}
+
+export async function getPhoto(id) {
+  const emp = await prisma.employee.findFirst({ where: { id, deletedAt: null }, select: { photoKey: true, photoMime: true } });
+  if (!emp?.photoKey) throw new HttpError(404, 'No photo');
+  try {
+    return { buffer: await fs.readFile(path.join(PHOTO_DIR, emp.photoKey)), mime: emp.photoMime };
+  } catch (err) {
+    if (err?.code === 'ENOENT') throw new HttpError(404, 'No photo');
+    throw err;
+  }
+}
+
+export async function removePhoto(id, user, ip) {
+  await canEditPerson(id, user);
+  const emp = await prisma.employee.findFirst({ where: { id, deletedAt: null }, select: { photoKey: true } });
+  if (!emp) throw new HttpError(404, 'Employee not found');
+  if (emp.photoKey) await fs.rm(path.join(PHOTO_DIR, emp.photoKey), { force: true });
+  await prisma.employee.update({ where: { id }, data: { photoKey: null, photoMime: null, photoUpdatedAt: null } });
+  await audit({ actorId: user.id, action: 'EMPLOYEE_PHOTO_REMOVE', entity: 'Employee', entityId: id, ip });
+}

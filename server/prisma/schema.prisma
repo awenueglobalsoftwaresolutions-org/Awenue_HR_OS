@@ -114,6 +114,9 @@ model Employee {
   id            String   @id @default(cuid())
   employeeCode  String   @unique          // generated, e.g. AWN-0001
   userId        String?  @unique
+  photoKey      String?   // private storage name of the profile photo
+  photoMime     String?
+  photoUpdatedAt DateTime?
   user          User?    @relation(fields: [userId], references: [id])
   firstName     String
   lastName      String
@@ -423,6 +426,9 @@ model Document {
   deletedAt    DateTime?
   classified   Boolean   @default(false) // restricted: only holders of documents.classified can see it
   candidateId  String?   // resumes and other candidate files: recruitment staff only
+  folderId     String?
+  folder       DocumentFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  updatedAt    DateTime  @default(now()) @updatedAt
   @@index([employeeId])
   @@index([deletedAt])
 }
@@ -657,4 +663,21 @@ model Offer {
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
   @@index([applicationId])
+}
+
+// A folder lives in one space: COMPANY, CLASSIFIED, or EMPLOYEE (then employeeId is set).
+model DocumentFolder {
+  id          String           @id @default(cuid())
+  name        String
+  space       String
+  employeeId  String?
+  parentId    String?
+  parent      DocumentFolder?  @relation("FolderTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children    DocumentFolder[] @relation("FolderTree")
+  documents   Document[]
+  createdById String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  @@index([space, employeeId])
+  @@index([parentId])
 }

@@ -15,6 +15,13 @@ const manage = requirePermission('documents.manage');
 
 router.get('/', read, validate(v.listQuery, 'query'), run(async (req, res) => res.json(await svc.list(req.query, req.user))));
 
+// File manager
+router.get('/browse', read, validate(v.browseQuery, 'query'), run(async (req, res) => res.json(await svc.browse(req.query, req.user))));
+router.get('/folders', read, validate(v.foldersQuery, 'query'), run(async (req, res) => res.json(await svc.allFolders(req.query, req.user))));
+router.post('/folders', manage, validate(v.folderCreate), run(async (req, res) => res.status(201).json(await svc.createFolder(req.body, req.user, req.ip))));
+router.patch('/folders/:id', manage, validate(v.folderUpdate), run(async (req, res) => res.json(await svc.updateFolder(req.params.id, req.body, req.user, req.ip))));
+router.delete('/folders/:id', manage, run(async (req, res) => { await svc.deleteFolder(req.params.id, req.user, req.ip); res.status(204).end(); }));
+
 // Raw binary body (any content type); metadata in the query string.
 router.post('/', manage, express.raw({ type: () => true, limit: MAX_BYTES }), validate(v.uploadQuery, 'query'), run(async (req, res) => {
   res.status(201).json(await svc.upload(req.query, req.body, req.user, req.ip));
@@ -30,6 +37,7 @@ router.get('/:id/download', read, run(async (req, res) => {
   res.end(buffer);
 }));
 
+router.patch('/:id', manage, validate(v.documentUpdate), run(async (req, res) => res.json(await svc.updateDocument(req.params.id, req.body, req.user, req.ip))));
 router.delete('/:id', manage, run(async (req, res) => { await svc.remove(req.params.id, req.user, req.ip); res.status(204).end(); }));
 
 export default router;

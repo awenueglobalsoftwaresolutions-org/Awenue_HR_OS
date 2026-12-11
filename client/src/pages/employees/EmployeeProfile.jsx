@@ -6,6 +6,7 @@ import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { ConfirmDialog, Modal } from '../../components/ui/Modal.jsx';
 import Avatar from '../../components/ui/Avatar.jsx';
+import PhotoEditor from '../../components/PhotoEditor.jsx';
 import { PersonDocuments } from '../documents/Documents.jsx';
 import { StatusBadge } from '../../components/ui/Badge.jsx';
 import { categoryLabel, fmtDate, fullName, inputCls } from '../../lib/constants.js';
@@ -82,7 +83,7 @@ export default function EmployeeProfile() {
   const load = useCallback(() => api(`/employees/${id}`).then(setEmp).catch((e) => { toast.error(e.message); navigate('/employees'); }), [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setEmp(null); load(); setTab('Overview'); }, [load]);
 
-  if (!emp) return <div className="mx-auto max-w-5xl space-y-4" aria-busy="true"><div className="h-36 animate-pulse rounded-xl bg-slate-200/60" /><div className="h-72 animate-pulse rounded-xl bg-slate-200/60" /></div>;
+  if (!emp) return <div className="w-full space-y-4" aria-busy="true"><div className="h-36 animate-pulse rounded-xl bg-slate-200/60" /><div className="h-72 animate-pulse rounded-xl bg-slate-200/60" /></div>;
 
   const isSelf = emp.userId === user.id;
   const hasPersonal = 'dateOfBirth' in emp;
@@ -95,13 +96,13 @@ export default function EmployeeProfile() {
   const tabs = TABS.filter((t) => (t === 'Personal' ? hasPersonal : t === 'Access' ? can('users.read') || can('users.manage') || isSelf : t === 'Documents' ? (can('documents.manage') || isSelf) : true));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="w-full space-y-5">
       <Link to="/employees" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft size={15} /> People</Link>
 
       <section className="card overflow-hidden">
         <div className="h-20 bg-brand-gradient" />
         <div className="flex flex-wrap items-end gap-5 px-6 pb-6">
-          <div className="-mt-10 rounded-full bg-white p-1 shadow-sm"><Avatar name={fullName(emp)} seed={emp.id} size="xl" /></div>
+          <div className="-mt-10 rounded-full bg-white p-1 shadow-sm"><PhotoEditor employeeId={emp.id} name={fullName(emp)} size="xl" canEdit={isSelf || can('employees.update')} /></div>
           <div className="min-w-0 flex-1 pt-2">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="truncate text-2xl font-semibold tracking-tight">{fullName(emp)}</h1>

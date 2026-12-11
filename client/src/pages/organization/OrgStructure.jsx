@@ -70,7 +70,7 @@ function PersonNode({ node, depth, open, onToggle, q, editable, onChange }) {
         {hasChildren ? (
           <button onClick={() => onToggle(node.id)} className="icon-btn h-7 w-7 shrink-0" aria-label={isOpen ? 'Collapse' : 'Expand'}>{isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</button>
         ) : <span className="h-7 w-7 shrink-0" />}
-        <Avatar name={node.name} seed={node.id} size="sm" />
+        <Avatar name={node.name} seed={node.id} employeeId={node.id} size="sm" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-slate-900">{node.name}</p>
           <p className="truncate text-xs text-slate-500">{node.title ?? 'No job title'}{node.department && ` · ${node.department}`}</p>

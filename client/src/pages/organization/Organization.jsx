@@ -72,7 +72,7 @@ export default function Organization() {
   const [tab, setTab] = useState('Structure');
   if (!tabs.length) return <p className="text-slate-500">You do not have access to this module.</p>;
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full space-y-6">
       <header>
         <h1 className="page-title">Organization</h1>
         <p className="page-subtitle">How the company is divided, who leads whom, and where people work.</p>

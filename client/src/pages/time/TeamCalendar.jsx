@@ -61,22 +61,22 @@ export default function TeamCalendar() {
 
       <div className="card overflow-hidden">
         <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50/70 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          {WEEK.map((w) => <div key={w} className="py-2.5">{w}</div>)}
+          {WEEK.map((w) => <div key={w} className="py-1.5">{w}</div>)}
         </div>
         <div className="grid grid-cols-7 gap-px bg-slate-100">
-          {Array.from({ length: lead }).map((_, i) => <div key={`b${i}`} className="min-h-24 bg-slate-50/50" aria-hidden="true" />)}
+          {Array.from({ length: lead }).map((_, i) => <div key={`b${i}`} className="min-h-[3.75rem] bg-slate-50/50 sm:min-h-[4.5rem]" aria-hidden="true" />)}
           {days.map((d) => {
             const who = byDay[d] ?? [];
             const isToday = d === today;
             return (
               <button key={d} onClick={() => who.length && setOpen({ d, who })} disabled={!who.length}
-                className={`flex min-h-24 flex-col bg-white p-2 text-left transition-colors sm:min-h-28 ${who.length ? 'hover:bg-brand-50/40' : 'cursor-default'}`}>
-                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${isToday ? 'bg-brand-600 text-white' : 'text-slate-700'}`}>{Number(d.slice(8))}</span>
-                <div className="mt-1 flex flex-wrap gap-1">
+                className={`flex min-h-[3.75rem] flex-col bg-white p-1.5 text-left transition-colors sm:min-h-[4.5rem] ${who.length ? 'hover:bg-brand-50/40' : 'cursor-default'}`}>
+                <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${isToday ? 'bg-brand-600 text-white' : 'text-slate-700'}`}>{Number(d.slice(8))}</span>
+                <div className="mt-0.5 flex flex-wrap gap-0.5">
                   {who.slice(0, 3).map((w) => (
-                    <span key={`${w.id}-${w.name}`} className="max-w-full truncate rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">{w.name.split(' ')[0]}</span>
+                    <span key={`${w.id}-${w.name}`} className="max-w-full truncate rounded bg-sky-50 px-1 py-0.5 text-[10px] font-medium leading-none text-sky-700">{w.name.split(' ')[0]}</span>
                   ))}
-                  {who.length > 3 && <span className="text-[10px] text-slate-500">+{who.length - 3}</span>}
+                  {who.length > 3 && <span className="text-[10px] leading-none text-slate-500">+{who.length - 3}</span>}
                 </div>
               </button>
             );

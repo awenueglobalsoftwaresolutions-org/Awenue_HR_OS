@@ -7,6 +7,7 @@ import { useToast } from '../../components/ui/Toast.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { inputCls, fmtDate } from '../../lib/constants.js';
 import { monthISO, todayISO } from '../../lib/dates.js';
+import UnlinkedEmployeeNotice from '../../components/common/UnlinkedEmployeeNotice.jsx';
 
 // Status look: one place for colour, label and icon so the calendar, legend and day sheet always agree.
 const STATUS = {
@@ -166,10 +167,10 @@ function Calendar({ month, days, holidayNames, leaveNames, infoByDate, tz, onPic
   return (
     <div className="card overflow-hidden">
       <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50/70 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-        {WEEK.map((w) => <div key={w} className="py-2.5">{w}</div>)}
+        {WEEK.map((w) => <div key={w} className="py-1.5">{w}</div>)}
       </div>
       <div className="grid grid-cols-7 gap-px bg-slate-100">
-        {Array.from({ length: lead }).map((_, i) => <div key={`b${i}`} className="min-h-24 bg-slate-50/50 sm:min-h-28" aria-hidden="true" />)}
+        {Array.from({ length: lead }).map((_, i) => <div key={`b${i}`} className="min-h-[3.75rem] bg-slate-50/50 sm:min-h-[4.5rem]" aria-hidden="true" />)}
         {days.map((d) => {
           const s = STATUS[d.status] ?? null;
           const info = infoByDate[d.date];
@@ -179,15 +180,15 @@ function Calendar({ month, days, holidayNames, leaveNames, infoByDate, tz, onPic
           const name = holidayNames[d.date] ?? leaveNames[d.date];
           return (
             <button key={d.date} onClick={() => onPick(d)} aria-label={`${fmtDate(d.date)}${s ? `, ${s.label}` : ''}`}
-              className={`group relative flex min-h-24 flex-col bg-white p-2 text-left transition-colors hover:bg-brand-50/40 focus-visible:z-10 sm:min-h-28 ${future ? 'text-slate-400' : ''}`}>
+              className={`group relative flex min-h-[3.75rem] flex-col bg-white p-1.5 text-left transition-colors hover:bg-brand-50/40 focus-visible:z-10 sm:min-h-[4.5rem] ${future ? 'text-slate-400' : ''}`}>
               <span className="flex items-center justify-between">
-                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${isToday ? 'bg-brand-600 text-white' : 'text-slate-700'}`}>{dayNo}</span>
-                {s && <span className={`h-2 w-2 rounded-full ${s.dot}`} />}
+                <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${isToday ? 'bg-brand-600 text-white' : 'text-slate-700'}`}>{dayNo}</span>
+                {s && <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />}
               </span>
-              {s && <span className={`mt-1 truncate text-[11px] font-medium ${s.text}`}>{s.label}</span>}
-              {name && <span className="mt-0.5 truncate text-[10px] text-slate-500">{name}</span>}
-              {info?.checkIn && <span className="mt-auto truncate text-[11px] tabular-nums text-slate-600">{hm(info.checkIn, tz)}{info.checkOut ? ` – ${hm(info.checkOut, tz)}` : ' – …'}</span>}
-              {info?.workedMinutes != null && <span className="truncate text-[10px] text-slate-400">{dur(info.workedMinutes)}</span>}
+              {s && <span className={`mt-0.5 truncate text-[10px] font-medium leading-tight ${s.text}`}>{s.label}</span>}
+              {name && <span className="truncate text-[10px] leading-tight text-slate-500">{name}</span>}
+              {info?.checkIn && <span className="mt-auto truncate text-[10px] tabular-nums leading-tight text-slate-600">{hm(info.checkIn, tz)}{info.checkOut ? `–${hm(info.checkOut, tz)}` : ''}</span>}
+              {info?.workedMinutes != null && <span className="truncate text-[9px] leading-tight text-slate-400">{dur(info.workedMinutes)}</span>}
               {s && <span className={`absolute inset-x-0 bottom-0 h-0.5 ${s.dot} opacity-60`} />}
             </button>
           );
@@ -200,7 +201,7 @@ function Calendar({ month, days, holidayNames, leaveNames, infoByDate, tz, onPic
 // ---------- page
 export default function MyAttendance() {
   const toast = useToast();
-  const { can } = useAuth();
+  const { user, can } = useAuth();
   const [month, setMonth] = useState(monthISO());
   const [data, setData] = useState(null);
   const [today, setToday] = useState(null);
@@ -209,16 +210,19 @@ export default function MyAttendance() {
   const [pick, setPick] = useState(null);
   const [correct, setCorrect] = useState(null);
 
+  const linked = !!user?.employeeId;
   const tz = data?.timezone ?? today?.timezone;
-  const loadMonth = useCallback(() => api(`/attendance/my-month?month=${month}`).then(setData).catch((e) => toast.error(e.message)), [month]); // eslint-disable-line react-hooks/exhaustive-deps
-  const loadToday = useCallback(() => api('/attendance/today').then(setToday).catch(() => {}), []);
+  const loadMonth = useCallback(() => { if (linked) api(`/attendance/my-month?month=${month}`).then(setData).catch((e) => toast.error(e.message)); }, [month, linked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const loadToday = useCallback(() => { if (linked) api('/attendance/today').then(setToday).catch(() => {}); }, [linked]);
   useEffect(() => { loadMonth(); }, [loadMonth]);
   useEffect(() => { loadToday(); }, [loadToday]);
   useEffect(() => {
-    if (!can('leave.self')) return;
+    if (!linked || !can('leave.self')) return;
     api(`/leave/holidays?year=${month.slice(0, 4)}`).then(setHolidays).catch(() => {});
     api('/leave/requests?scope=mine&limit=30').then((d) => setLeaves(d.items)).catch(() => setLeaves([]));
-  }, [month, can]);
+  }, [month, can, linked]);
+
+  if (!linked) return <UnlinkedEmployeeNotice feature="attendance tracking" />;
 
   const refresh = () => { loadMonth(); loadToday(); };
   const holidayNames = useMemo(() => Object.fromEntries(holidays.map((h) => [h.date.slice(0, 10), h.name])), [holidays]);
@@ -235,8 +239,8 @@ export default function MyAttendance() {
   const monthLabel = new Date(`${month}-01T00:00:00Z`).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="min-w-0 space-y-5">
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button onClick={() => setMonth(shift(month, -1))} className="icon-btn" aria-label="Previous month"><ChevronLeft size={18} /></button>
@@ -252,7 +256,7 @@ export default function MyAttendance() {
         {s && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[['Present', s.present, 'text-emerald-700'], ['Late', s.late ?? 0, 'text-amber-700'], ['Absent', s.absent, 'text-rose-700'], ['Worked', dur(s.workedMinutes) ?? '0h 00m', 'text-slate-900']].map(([l, v, c]) => (
-              <div key={l} className="card p-4"><p className="text-xs text-slate-500">{l}</p><p className={`mt-1 text-xl font-semibold tabular-nums ${c}`}>{v}</p></div>
+              <div key={l} className="card px-3.5 py-2.5"><p className="text-xs text-slate-500">{l}</p><p className={`mt-0.5 text-lg font-semibold tabular-nums ${c}`}>{v}</p></div>
             ))}
           </div>
         )}

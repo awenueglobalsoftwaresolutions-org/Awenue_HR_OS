@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { api } from '../../lib/api.js';
+import { useAuth } from '../../lib/auth.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
+import UnlinkedEmployeeNotice from '../../components/common/UnlinkedEmployeeNotice.jsx';
 import { ConfirmDialog } from '../../components/ui/Modal.jsx';
 import { RequestStatusBadge } from '../../components/ui/Badge.jsx';
 import { fmtDate } from '../../lib/constants.js';
@@ -9,6 +11,7 @@ import ApplyModal from './ApplyModal.jsx';
 import RequestDetails, { dates } from './RequestDetails.jsx';
 
 export default function MyLeave() {
+  const { user } = useAuth();
   const toast = useToast();
   const [bal, setBal] = useState(null);
   const [reqs, setReqs] = useState(null);
@@ -18,12 +21,14 @@ export default function MyLeave() {
   const [toCancel, setToCancel] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  const linked = !!user?.employeeId;
   const load = useCallback(async () => {
+    if (!linked) return;
     try {
       const [b, r] = await Promise.all([api('/leave/my-balances'), api('/leave/requests?scope=mine&limit=50')]);
       setBal(b); setReqs(r.items); setError('');
     } catch (e) { setError(e.message); }
-  }, []);
+  }, [linked]);
   useEffect(() => { load(); }, [load]);
 
   const cancel = async () => {
@@ -32,6 +37,7 @@ export default function MyLeave() {
     catch (e) { toast.error(e.message); setToCancel(null); } finally { setBusy(false); }
   };
 
+  if (!linked) return <UnlinkedEmployeeNotice feature="leave requests and balances" />;
   if (error) return <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">{error}</p>;
   if (!bal || !reqs) return <p className="loading">Loading…</p>;
 

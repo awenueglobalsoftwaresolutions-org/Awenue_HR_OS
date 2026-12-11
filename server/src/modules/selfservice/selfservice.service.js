@@ -1,13 +1,15 @@
 import { prisma } from '../../config/db.js';
 import { HttpError } from '../../middleware/error.js';
 import { audit } from '../../shared/audit/audit.service.js';
+import { completeness } from '../employees/employee.logic.js';
 
 const profileInclude = {
   department: { select: { id: true, name: true } },
   designation: { select: { id: true, title: true } },
   team: { select: { id: true, name: true } },
-  location: { select: { id: true, name: true } },
+  location: { select: { id: true, name: true, city: true } },
   manager: { select: { id: true, employeeCode: true, firstName: true, lastName: true } },
+  reports: { where: { deletedAt: null, isActive: true }, select: { id: true, employeeCode: true, firstName: true, lastName: true, designation: { select: { title: true } } }, orderBy: { firstName: 'asc' } },
 };
 
 export async function profile(user) {
@@ -15,7 +17,16 @@ export async function profile(user) {
     where: { userId: user.id, deletedAt: null },
     include: profileInclude,
   });
-  return employee ? { linked: true, profile: employee } : { linked: false };
+  if (!employee) return { linked: false };
+  const { photoKey, photoMime, photoUpdatedAt, ...base } = employee;
+  return {
+    linked: true,
+    profile: {
+      ...base,
+      hasPhoto: !!photoKey,
+      completeness: completeness(employee),
+    },
+  };
 }
 
 export async function updateContact(data, user, ip) {

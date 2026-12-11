@@ -11,7 +11,10 @@ const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
 export async function login({ email, password }, ip) {
   const user = await prisma.user.findUnique({
     where: { email },
-    include: { role: { include: { permissions: { include: { permission: true } } } } },
+    include: {
+      role: { include: { permissions: { include: { permission: true } } } },
+      employee: { select: { id: true, firstName: true, lastName: true, deletedAt: true } },
+    },
   });
   const valid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !valid || !user.isActive) {
@@ -21,6 +24,7 @@ export async function login({ email, password }, ip) {
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await audit({ actorId: user.id, action: 'LOGIN', entity: 'User', entityId: user.id, ip });
 
+  const emp = user.employee && !user.employee.deletedAt ? user.employee : null;
   const token = jwt.sign({ sub: user.id }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
   return {
     token,
@@ -28,6 +32,8 @@ export async function login({ email, password }, ip) {
       id: user.id,
       email: user.email,
       role: user.role.name,
+      employeeId: emp?.id ?? null,
+      name: emp ? `${emp.firstName} ${emp.lastName}` : null,
       permissions: user.role.permissions.map((rp) => rp.permission.key),
     },
   };

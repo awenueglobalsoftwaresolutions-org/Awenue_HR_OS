@@ -20,7 +20,8 @@
     "test:expenses": "node scripts/smoke-expenses.mjs",
     "test:recruitment-comms": "node scripts/smoke-recruitment-comms.mjs",
     "test:chat": "node scripts/smoke-chat.mjs",
-    "test:hire-onboarding": "node scripts/smoke-hire-onboarding.mjs"
+    "test:hire-onboarding": "node scripts/smoke-hire-onboarding.mjs",
+    "reset:password": "node scripts/reset-password.mjs"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

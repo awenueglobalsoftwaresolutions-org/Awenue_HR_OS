@@ -8,6 +8,7 @@ import { RequestStatusBadge } from '../../components/ui/Badge.jsx';
 import { fmtDate, fullName, inputCls } from '../../lib/constants.js';
 import { todayISO } from '../../lib/dates.js';
 import Pager from '../../components/ui/Pager.jsx';
+import UnlinkedEmployeeNotice from '../../components/common/UnlinkedEmployeeNotice.jsx';
 
 const STATUS = { DRAFT: 'Draft', SUBMITTED: 'Submitted', APPROVED: 'Approved', REJECTED: 'Rejected', PAID: 'Paid', CANCELLED: 'Cancelled' };
 const STATUS_STYLE = { DRAFT: 'bg-slate-100 text-slate-600', SUBMITTED: 'bg-amber-50 text-amber-700', APPROVED: 'bg-green-50 text-green-700', REJECTED: 'bg-red-50 text-red-700', PAID: 'bg-brand-50 text-brand-700', CANCELLED: 'bg-slate-100 text-slate-400' };
@@ -193,6 +194,7 @@ function NewClaim({ onClose, onDone }) {
 }
 
 function ClaimsList({ scope, showEmployee }) {
+  const { user } = useAuth();
   const toast = useToast();
   const [data, setData] = useState({ items: [], total: 0 });
   const [status, setStatus] = useState('');
@@ -200,14 +202,17 @@ function ClaimsList({ scope, showEmployee }) {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(null);
   const [creating, setCreating] = useState(false);
+  const unlinkedMine = scope === 'mine' && !user?.employeeId;
   useEffect(() => { setPage(1); }, [status, q]);
   const load = useCallback(() => {
+    if (unlinkedMine) return;
     const p = new URLSearchParams({ scope, page, limit: LIMIT });
     if (status) p.set('status', status);
     if (q) p.set('q', q);
     api(`/expenses?${p}`).then(setData).catch((e) => toast.error(e.message));
-  }, [scope, page, status, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scope, page, status, q, unlinkedMine]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
+  if (unlinkedMine) return <UnlinkedEmployeeNotice feature="personal expense claims" />;
   const pages = Math.max(1, Math.ceil(data.total / LIMIT));
 
   return (
@@ -304,20 +309,21 @@ function CategoriesPanel() {
 }
 
 export default function Expenses() {
-  const { can } = useAuth();
+  const { user, can } = useAuth();
   const tabs = [
     can('expenses.self') && { id: 'mine', label: 'My claims' },
     can('expenses.approve') && { id: 'team', label: 'Team approvals' },
     can('expenses.manage') && { id: 'all', label: 'All claims' },
     can('expenses.manage') && { id: 'categories', label: 'Categories' },
   ].filter(Boolean);
-  const [tab, setTab] = useState(tabs[0]?.id);
+  const fallback = !user?.employeeId ? (tabs.find((t) => t.id === 'all' || t.id === 'team')?.id ?? tabs[0]?.id) : tabs[0]?.id;
+  const [tab, setTab] = useState(fallback);
   if (!tabs.length) return <p className="text-slate-500">You do not have access to this module.</p>;
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
   return (
     <div className="space-y-6">
       <h1 className="page-title">Expenses</h1>
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist">
         {tabs.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={`tab ${current.id === t.id ? 'tab-active' : ''}`}>{t.label}</button>

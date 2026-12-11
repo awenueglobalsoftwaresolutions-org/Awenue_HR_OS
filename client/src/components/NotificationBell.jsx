@@ -32,9 +32,9 @@ export default function NotificationBell() {
 
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} className="icon-btn relative" aria-label="Notifications">
-        <Bell size={16} />
-        {count > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white">{count > 9 ? '9+' : count}</span>}
+      <button onClick={() => setOpen((o) => !o)} className="icon-btn relative h-8 w-8 rounded-lg border border-slate-200/80 bg-white shadow-sm hover:border-slate-300" aria-label="Notifications">
+        <Bell size={15} />
+        {count > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white">{count > 9 ? '9+' : count}</span>}
       </button>
       {open && (
         <>

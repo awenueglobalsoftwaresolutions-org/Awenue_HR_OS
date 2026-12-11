@@ -50,7 +50,7 @@ export default function Settings() {
 
   const card = 'space-y-4 rounded-xl border border-slate-200 bg-white p-6';
   return (
-    <form onSubmit={save} className="max-w-3xl space-y-6">
+    <form onSubmit={save} className="w-full space-y-6">
       <h1 className="page-title">Company Settings</h1>
       {!canEdit && <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">You can view these settings but not change them.</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}

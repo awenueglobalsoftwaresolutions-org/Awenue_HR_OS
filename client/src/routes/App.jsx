@@ -15,6 +15,7 @@ import Onboarding from '../pages/onboarding/Onboarding.jsx';
 import Dashboard from '../pages/dashboard/Dashboard.jsx';
 import Communication from '../pages/communication/Communication.jsx';
 import SelfService from '../pages/selfservice/SelfService.jsx';
+import Profile from '../pages/profile/Profile.jsx';
 import Documents from '../pages/documents/Documents.jsx';
 import Expenses from '../pages/expenses/Expenses.jsx';
 import Recruitment from '../pages/recruitment/Recruitment.jsx';
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="onboarding" element={<Onboarding />} />
         <Route path="announcements" element={<Communication />} />
         <Route path="self-service" element={<SelfService />} />
+        <Route path="profile" element={<Profile />} />
         <Route path="documents" element={<Documents />} />
         <Route path="expenses" element={<Expenses />} />
         <Route path="recruitment" element={<Recruitment />} />

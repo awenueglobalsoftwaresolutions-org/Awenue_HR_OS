@@ -21,12 +21,12 @@ async function part(label, fn) {
 async function whosOut(today) {
   const rows = await prisma.leaveRequest.findMany({
     where: { status: 'APPROVED', startDate: { lte: today }, endDate: { gte: today }, employee: { deletedAt: null, isActive: true } },
-    select: { employee: { select: { firstName: true, lastName: true, employeeCode: true, department: { select: { name: true } } } } },
+    select: { employee: { select: { id: true, firstName: true, lastName: true, employeeCode: true, department: { select: { name: true } } } } },
     orderBy: { startDate: 'asc' }, take: 50,
   });
   return {
     count: rows.length,
-    people: rows.slice(0, 12).map((r) => ({ name: fullName(r.employee), department: r.employee.department?.name ?? null, employeeCode: r.employee.employeeCode })),
+    people: rows.slice(0, 12).map((r) => ({ id: r.employee.id, name: fullName(r.employee), department: r.employee.department?.name ?? null, employeeCode: r.employee.employeeCode })),
   };
 }
 
@@ -86,7 +86,7 @@ export async function dashboard(user) {
     out.company = await part('company', async () => {
       const active = await prisma.employee.findMany({
         where: { deletedAt: null, isActive: true },
-        select: { firstName: true, lastName: true, employeeCode: true, joiningDate: true, category: true, department: { select: { name: true } } },
+        select: { id: true, firstName: true, lastName: true, employeeCode: true, joiningDate: true, category: true, department: { select: { name: true } } },
       });
       const depts = new Map();
       const categories = {};
@@ -101,11 +101,11 @@ export async function dashboard(user) {
         .map((e) => ({ e, occ: nextOccurrence(e.joiningDate.getUTCMonth() + 1, e.joiningDate.getUTCDate(), today) }))
         .filter(({ e, occ }) => yearsOn(e.joiningDate, occ) >= 1 && daysUntil(occ, today) <= 30)
         .sort((a, b) => a.occ - b.occ).slice(0, 5)
-        .map(({ e, occ }) => ({ name: fullName(e), employeeCode: e.employeeCode, date: occ, years: yearsOn(e.joiningDate, occ) }));
+        .map(({ e, occ }) => ({ id: e.id, name: fullName(e), employeeCode: e.employeeCode, date: occ, years: yearsOn(e.joiningDate, occ) }));
       return {
         headcount: active.length,
         joinedLast30Days: recent.length,
-        newJoiners: recent.slice(0, 5).map((e) => ({ name: fullName(e), department: e.department?.name ?? null, joiningDate: e.joiningDate })),
+        newJoiners: recent.slice(0, 5).map((e) => ({ id: e.id, name: fullName(e), department: e.department?.name ?? null, joiningDate: e.joiningDate })),
         departments: [...depts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
         categories,
         anniversaries,

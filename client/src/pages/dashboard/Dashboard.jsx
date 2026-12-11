@@ -4,10 +4,14 @@ import { ArrowRight, CalendarDays, CheckCircle2, Clock, FileText, Megaphone, Pla
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { fmtDate } from '../../lib/constants.js';
+import SharedAvatar from '../../components/ui/Avatar.jsx';
 
 const TONE = {
-  brand: 'bg-brand-50 text-brand-700', green: 'bg-emerald-50 text-emerald-700', amber: 'bg-amber-50 text-amber-700',
-  sky: 'bg-sky-50 text-sky-700', rose: 'bg-rose-50 text-rose-700',
+  brand: 'bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200/60',
+  green: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200/60',
+  amber: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200/60',
+  sky: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200/60',
+  rose: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200/60',
 };
 const BAR = { brand: 'bg-brand-600', green: 'bg-emerald-500', amber: 'bg-amber-400', sky: 'bg-sky-500', rose: 'bg-rose-500' };
 const clock = (iso, tz) => (iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: tz }) : '—');
@@ -27,27 +31,30 @@ function Section({ title, subtitle, children }) {
 
 function Metric({ to, icon: Icon, tone = 'brand', label, value, hint }) {
   const body = (
-    <div className="relative flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md">
+    <div className="card relative flex h-full flex-col overflow-hidden p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0"><p className="text-sm font-medium text-slate-600">{label}</p><p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-slate-900">{value}</p></div>
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{label}</p>
+          <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-slate-900">{value}</p>
+        </div>
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${TONE[tone]}`}><Icon size={18} /></span>
       </div>
-      <div className="mt-auto flex items-center justify-between pt-4">
+      <div className="mt-auto flex items-center justify-between gap-2 pt-4">
         <p className="truncate text-xs text-slate-500">{hint}</p>
-        <span className={`h-1 w-10 shrink-0 rounded-full ${BAR[tone]}`} aria-hidden="true" />
+        <span className={`h-1 w-8 shrink-0 rounded-full ${BAR[tone]}`} aria-hidden="true" />
       </div>
     </div>
   );
-  return to ? <Link to={to} className="block h-full rounded-xl focus-visible:outline-none">{body}</Link> : body;
+  return to ? <Link to={to} className="block h-full rounded-2xl focus-visible:outline-none">{body}</Link> : body;
 }
 
 function Card({ icon: Icon, tone = 'brand', title, subtitle, action, badge, children, className = '' }) {
   return (
-    <section className={`flex flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}>
-      <div className="mb-4 flex items-start justify-between gap-3">
+    <section className={`card flex flex-col p-5 ${className}`}>
+      <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-100 pb-3.5">
         <div className="flex min-w-0 items-center gap-3">
-          {Icon && <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${TONE[tone]}`}><Icon size={15} /></span>}
-          <div className="min-w-0"><h3 className="truncate text-sm font-semibold text-slate-900">{title}</h3>{subtitle && <p className="truncate text-xs text-slate-500">{subtitle}</p>}</div>
+          {Icon && <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${TONE[tone]}`}><Icon size={15} /></span>}
+          <div className="min-w-0"><h3 className="truncate text-sm font-semibold text-slate-900">{title}</h3>{subtitle && <p className="truncate text-xs text-slate-400">{subtitle}</p>}</div>
         </div>
         {badge ?? action}
       </div>
@@ -81,7 +88,7 @@ function Bars({ rows, max, tone = 'brand' }) {
 const List = ({ children }) => <ul className="divide-y divide-slate-100">{children}</ul>;
 const Row = ({ children }) => <li className="flex items-center justify-between gap-3 py-2.5 text-sm">{children}</li>;
 const Chip = ({ children, tone = 'bg-slate-100 text-slate-600' }) => <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${tone}`}>{children}</span>;
-const Avatar = ({ name }) => <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[10px] font-semibold text-brand-700">{initials(name)}</span>;
+const Avatar = ({ name, employeeId }) => <SharedAvatar name={name} seed={name} employeeId={employeeId} size="sm" />;
 
 // ---------- hero banner with role actions
 function Hero({ d, admin, can, firstName }) {
@@ -97,16 +104,20 @@ function Hero({ d, admin, can, firstName }) {
         can('expenses.self') && { to: '/expenses', label: 'Claim expense', icon: Receipt },
       ].filter(Boolean);
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-brand-gradient p-6 text-white shadow-sm sm:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-6">
+    <section className="relative overflow-hidden rounded-2xl bg-brand-gradient p-6 text-white shadow-md sm:p-7">
+      <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/5 blur-2xl" aria-hidden="true" />
+      <div className="relative flex flex-wrap items-end justify-between gap-6">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{greeting()}, {firstName}</h1>
-          <p className="mt-2 max-w-xl text-sm text-brand-100">{admin ? 'Live people, attendance and approvals across the company today.' : 'Your day, your leave and what is happening around you.'}</p>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-brand-100 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {admin ? 'Admin overview' : 'Personal workspace'}
+          </span>
+          <h1 className="mt-2.5 text-2xl font-semibold tracking-tight sm:text-3xl">{greeting()}, {firstName}</h1>
+          <p className="mt-1.5 max-w-xl text-sm text-brand-100/90">{admin ? 'Live people, attendance and approvals across the company today.' : 'Your day, your leave and what is happening around you.'}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {actions.map((a) => (
-            <Link key={a.to + a.label} to={a.to} className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${a.primary ? 'bg-white text-brand-700 shadow-sm hover:bg-brand-50' : 'bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15'}`}>
-              <a.icon size={16} /> {a.label}
+            <Link key={a.to + a.label} to={a.to} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all active:scale-[0.98] ${a.primary ? 'bg-white text-brand-700 shadow-sm hover:bg-brand-50' : 'bg-white/10 text-white ring-1 ring-white/20 backdrop-blur-sm hover:bg-white/20'}`}>
+              <a.icon size={15} /> {a.label}
             </Link>
           ))}
         </div>
@@ -150,7 +161,7 @@ function EmployeeView({ d, can }) {
           </Card>
           <Card icon={Plane} tone="sky" title="Who's out today" subtitle={`${d.whosOut.count} colleague${d.whosOut.count === 1 ? '' : 's'}`}>
             {d.whosOut.people.length === 0 ? <Empty icon={CheckCircle2} text="Everyone is in today." /> : (
-              <List>{d.whosOut.people.slice(0, 5).map((p) => <Row key={p.employeeCode}><span className="flex min-w-0 items-center gap-2.5"><Avatar name={p.name} /><span className="truncate text-slate-700">{p.name}</span></span><span className="shrink-0 text-xs text-slate-400">{p.department}</span></Row>)}</List>
+              <List>{d.whosOut.people.slice(0, 5).map((p) => <Row key={p.employeeCode}><span className="flex min-w-0 items-center gap-2.5"><Avatar name={p.name} employeeId={p.id} /><span className="truncate text-slate-700">{p.name}</span></span><span className="shrink-0 text-xs text-slate-400">{p.department}</span></Row>)}</List>
             )}
           </Card>
           <Card icon={CalendarDays} tone="amber" title="Next holiday" subtitle={nextHoliday ? fmtDate(nextHoliday.date) : 'None in the next 60 days'}>
@@ -234,31 +245,31 @@ function AdminView({ d, can }) {
       </Section>
 
       <Section title="Delivery & people" subtitle="Who joined, who is away, and what is coming">
-        <div className="grid gap-4 lg:grid-cols-3">
-          <Card icon={UserPlus} tone="green" title="New joiners" subtitle="Last 30 days" className="lg:col-span-1">
+        <div className={`grid gap-4 ${company ? 'md:grid-cols-2 xl:grid-cols-4' : 'lg:grid-cols-3'}`}>
+          <Card icon={UserPlus} tone="green" title="New joiners" subtitle="Last 30 days">
             {!company?.newJoiners.length ? <Empty icon={UserPlus} text="No new joiners in the last 30 days." /> : (
-              <List>{company.newJoiners.map((e) => <Row key={e.name + e.joiningDate}><span className="flex min-w-0 items-center gap-2.5"><Avatar name={e.name} /><span className="truncate text-slate-700">{e.name}</span></span><span className="shrink-0 text-xs text-slate-400">{fmtDate(e.joiningDate)}</span></Row>)}</List>
+              <List>{company.newJoiners.map((e) => <Row key={e.id ?? e.name + e.joiningDate}><span className="flex min-w-0 items-center gap-2.5"><Avatar name={e.name} employeeId={e.id} /><span className="truncate text-slate-700">{e.name}</span></span><span className="shrink-0 text-xs text-slate-400">{fmtDate(e.joiningDate)}</span></Row>)}</List>
             )}
           </Card>
-          <Card icon={CalendarDays} tone="amber" title="Upcoming holidays" subtitle="Next 60 days" className="lg:col-span-1">
+          <Card icon={CalendarDays} tone="amber" title="Upcoming holidays" subtitle="Next 60 days">
             {!d.upcomingHolidays.length ? <Empty icon={CalendarDays} text="No holidays in the next 60 days." /> : (
               <List>{d.upcomingHolidays.map((h) => <Row key={h.date}><span>{h.name}{h.isOptional && <Chip>optional</Chip>}</span><span className="text-xs text-slate-400">{fmtDate(h.date)}</span></Row>)}</List>
             )}
           </Card>
-          <Card icon={Plane} tone="sky" title="Who's out today" subtitle={`${d.whosOut.count} colleague${d.whosOut.count === 1 ? '' : 's'}`} className="lg:col-span-1">
+          <Card icon={Plane} tone="sky" title="Who's out today" subtitle={`${d.whosOut.count} colleague${d.whosOut.count === 1 ? '' : 's'}`}>
             {d.whosOut.people.length === 0 ? <Empty icon={CheckCircle2} text="Everyone is in today." /> : (
-              <List>{d.whosOut.people.slice(0, 6).map((p) => <Row key={p.employeeCode}><span className="flex min-w-0 items-center gap-2.5"><Avatar name={p.name} /><span className="truncate text-slate-700">{p.name}</span></span><span className="shrink-0 text-xs text-slate-400">{p.department}</span></Row>)}</List>
+              <List>{d.whosOut.people.slice(0, 6).map((p) => <Row key={p.employeeCode}><span className="flex min-w-0 items-center gap-2.5"><Avatar name={p.name} employeeId={p.id} /><span className="truncate text-slate-700">{p.name}</span></span><span className="shrink-0 text-xs text-slate-400">{p.department}</span></Row>)}</List>
             )}
           </Card>
           {company && (
-            <Card icon={Users} tone="brand" title="Work anniversaries" subtitle="Next 30 days" className="lg:col-span-1">
+            <Card icon={Users} tone="brand" title="Work anniversaries" subtitle="Next 30 days">
               {!company.anniversaries.length ? <Empty icon={Users} text="None coming up." /> : (
-                <List>{company.anniversaries.map((x) => <Row key={x.employeeCode}><span>{x.name} <Chip tone="bg-brand-50 text-brand-700">{x.years} yr</Chip></span><span className="text-xs text-slate-400">{fmtDate(x.date)}</span></Row>)}</List>
+                <List>{company.anniversaries.map((x) => <Row key={x.employeeCode}><span className="flex min-w-0 items-center gap-2.5"><Avatar name={x.name} employeeId={x.id} /><span className="truncate text-slate-700">{x.name}</span> <Chip tone="bg-brand-50 text-brand-700">{x.years} yr</Chip></span><span className="shrink-0 text-xs text-slate-400">{fmtDate(x.date)}</span></Row>)}</List>
               )}
             </Card>
           )}
           {d.recentActivity && (
-            <Card icon={FileText} tone="brand" title="Recent activity" subtitle="Latest changes in the system" className="lg:col-span-2">
+            <Card icon={FileText} tone="brand" title="Recent activity" subtitle="Latest changes in the system" className="md:col-span-2 xl:col-span-4">
               {d.recentActivity.length === 0 ? <Empty text="No activity yet." /> : (
                 <List>{d.recentActivity.map((r, i) => <Row key={i}><span className="min-w-0 truncate"><span className="font-medium capitalize text-slate-800">{r.action.replace(/_/g, ' ').toLowerCase()}</span> <span className="text-slate-400">· {r.entity}</span></span><span className="shrink-0 text-xs text-slate-400">{r.actor}</span></Row>)}</List>
               )}
@@ -292,7 +303,7 @@ export default function Dashboard() {
   const admin = !!d.company;
   const firstName = d.greeting;
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div className="w-full space-y-8">
       <Hero d={d} admin={admin} can={can} firstName={firstName} />
       {admin ? <AdminView d={d} can={can} /> : <EmployeeView d={d} can={can} />}
     </div>
